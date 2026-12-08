@@ -30,17 +30,20 @@ export default function HomeNav() {
   return (
     <>
       <MaintenanceWatcher />
-      <header className="sticky top-3 z-50 px-3 sm:px-4">
+      <header className="sticky top-2 sm:top-3 z-50 px-3 sm:px-4">
         <nav
           aria-label="Menu utama"
           className="mx-auto max-w-6xl rounded-2xl border border-white/10 bg-[#0d0a18]/75 backdrop-blur-xl shadow-[0_10px_40px_-12px_rgba(139,61,255,0.35)]"
         >
-          <div className="h-14 px-3 sm:px-4 flex items-center justify-between gap-3">
+          <div className="h-12 sm:h-14 px-3 sm:px-4 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-glow">
-              <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-glow to-primary flex items-center justify-center shadow-glow-sm">
-                <Zap size={17} className="text-white" fill="white" />
+              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-primary-glow to-primary flex items-center justify-center shadow-glow-sm flex-shrink-0">
+                <Zap size={15} className="text-white" fill="white" />
               </span>
-              <span className="font-display text-xl font-extrabold tracking-tight text-white">{name}</span>
+              <span className="font-display text-[15px] sm:text-xl font-bold sm:font-extrabold tracking-tight text-white whitespace-nowrap">
+                <span className="sm:hidden">{name.split(' ')[0]}</span>
+                <span className="hidden sm:inline">{name}</span>
+              </span>
             </Link>
 
             <div className="hidden md:flex items-center gap-1">
