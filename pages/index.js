@@ -113,23 +113,23 @@ export default function Home() {
           <HomeNav />
 
           {/* ───────── Hero ───────── */}
-          <section className="pt-8 sm:pt-12">
+          <section className="pt-5 sm:pt-12">
             {!bannersLoaded || loading ? (
               <div className="max-w-[880px] mx-auto px-4"><div className="skeleton aspect-[16/9] sm:aspect-[2/1] lg:aspect-[2.6/1] rounded-3xl" /></div>
             ) : (
               <HeroCarousel banners={banners} fallbackGames={trending.slice(0, 5)} />
             )}
 
-            <div className="max-w-3xl mx-auto px-4 text-center mt-10 sm:mt-14">
-              <h1 className="font-display font-extrabold tracking-tight leading-[1.05] text-[clamp(2.1rem,6vw,3.8rem)]">
+            <div className="max-w-3xl mx-auto px-4 text-center mt-7 sm:mt-14">
+              <h1 className="font-display font-bold sm:font-extrabold tracking-tight leading-[1.15] sm:leading-[1.08] text-[1.5rem] sm:text-4xl lg:text-[2.6rem]">
                 Top up game, masuk dalam hitungan detik.
               </h1>
               <KilatLine />
-              <p className="text-white/60 mt-5 max-w-xl mx-auto text-[15px] leading-relaxed">
+              <p className="text-white/60 mt-4 sm:mt-5 max-w-xl mx-auto text-[13px] sm:text-[15px] leading-relaxed">
                 Diamond, voucher, dan saldo game langsung ke akunmu. Bayar pakai QRIS, transfer bank, atau saldo {siteName}.
               </p>
 
-              <div className="relative mt-7 max-w-2xl mx-auto">
+              <div className="relative mt-5 sm:mt-7 max-w-2xl mx-auto">
                 <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
                 <input
                   type="search"
@@ -138,7 +138,7 @@ export default function Home() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') jumpToCatalog(); }}
-                  className="w-full h-14 rounded-2xl bg-white/[0.04] border border-white/10 pl-12 pr-4 text-[15px] text-white placeholder-white/35 outline-none transition focus:border-primary-glow focus:bg-white/[0.06] focus:shadow-[0_0_0_4px_rgba(168,85,247,0.18)]"
+                  className="w-full h-12 sm:h-14 rounded-2xl bg-white/[0.04] border border-white/10 pl-11 sm:pl-12 pr-4 text-sm sm:text-[15px] text-white placeholder-white/35 outline-none transition focus:border-primary-glow focus:bg-white/[0.06] focus:shadow-[0_0_0_4px_rgba(168,85,247,0.18)]"
                 />
               </div>
             </div>
@@ -147,20 +147,20 @@ export default function Home() {
           <main className="max-w-6xl mx-auto px-4">
             {/* ───────── Terakhir dilihat ───────── */}
             {recent.length > 0 && (
-              <section className="mt-14" aria-labelledby="h-recent">
+              <section className="mt-9 sm:mt-14" aria-labelledby="h-recent">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 id="h-recent" className="font-display font-bold text-xl">Terakhir dilihat</h2>
+                  <h2 id="h-recent" className="font-display font-bold text-lg sm:text-xl">Terakhir dilihat</h2>
                   <button onClick={clearRecent} className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/5">
                     <Trash2 size={12} /> Hapus riwayat
                   </button>
                 </div>
                 <div className="flex gap-2.5 overflow-x-auto zy-noscroll pb-1">
                   {recent.map((g) => (
-                    <Link key={g.id} href={`/topup/${g.id}`} className="flex-shrink-0 w-52 flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/50 transition-colors">
-                      <GameArt game={g} className="w-11 h-11 rounded-xl flex-shrink-0" small />
+                    <Link key={g.id} href={`/topup/${g.id}`} className="flex-shrink-0 w-44 sm:w-52 flex items-center gap-2.5 sm:gap-3 p-2 sm:p-2.5 rounded-xl sm:rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/50 transition-colors">
+                      <GameArt game={g} className="w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex-shrink-0" small />
                       <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{g.name}</div>
-                        <div className="text-xs text-white/45 truncate">{g.publisher}</div>
+                        <div className="text-[13px] sm:text-sm font-medium truncate">{g.name}</div>
+                        <div className="text-[11px] sm:text-xs text-white/45 truncate">{g.publisher}</div>
                       </div>
                     </Link>
                   ))}
@@ -170,17 +170,17 @@ export default function Home() {
 
             {/* ───────── Lagi ramai ───────── */}
             {popular.length > 0 && (
-              <section className="mt-14" aria-labelledby="h-popular">
-                <h2 id="h-popular" className="font-display font-bold text-xl sm:text-2xl mb-4">{trending.length ? 'Lagi ramai' : 'Game pilihan'}</h2>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <section className="mt-9 sm:mt-14" aria-labelledby="h-popular">
+                <h2 id="h-popular" className="font-display font-bold text-lg sm:text-2xl mb-4">{trending.length ? 'Lagi ramai' : 'Game pilihan'}</h2>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
                   {popular.map((g) => (
-                    <Link key={g.id} href={`/topup/${g.id}`} onClick={() => rememberGame(g)} className="group flex items-center gap-3.5 p-3 rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 hover:bg-white/[0.06] transition-colors">
-                      <GameArt game={g} className="w-14 h-14 rounded-xl flex-shrink-0" small />
+                    <Link key={g.id} href={`/topup/${g.id}`} onClick={() => rememberGame(g)} className="group flex items-center gap-2.5 sm:gap-3.5 p-2 sm:p-3 rounded-xl sm:rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 hover:bg-white/[0.06] transition-colors">
+                      <GameArt game={g} className="w-10 h-10 sm:w-14 sm:h-14 rounded-lg sm:rounded-xl flex-shrink-0" small />
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-sm truncate">{g.name}</div>
-                        <div className="text-xs text-white/45 truncate mt-0.5">{g.publisher}</div>
+                        <div className="font-semibold text-[13px] sm:text-sm truncate">{g.name}</div>
+                        <div className="text-[11px] sm:text-xs text-white/45 truncate mt-0.5">{g.publisher}</div>
                       </div>
-                      <ChevronRight size={16} className="text-white/30 group-hover:text-primary-glow transition-colors flex-shrink-0" />
+                      <ChevronRight size={16} className="hidden sm:block text-white/30 group-hover:text-primary-glow transition-colors flex-shrink-0" />
                     </Link>
                   ))}
                 </div>
@@ -189,10 +189,10 @@ export default function Home() {
 
             {/* ───────── ZySale ───────── */}
             {flashSales.length > 0 && (
-              <section className="mt-14" aria-labelledby="h-zysale">
+              <section className="mt-9 sm:mt-14" aria-labelledby="h-zysale">
                 <div className="flex items-center gap-2.5 mb-4">
-                  <span className="w-8 h-8 rounded-lg bg-[#f5e663] flex items-center justify-center"><Zap size={16} className="text-[#2a2200]" fill="#2a2200" /></span>
-                  <h2 id="h-zysale" className="font-display font-extrabold text-xl sm:text-2xl italic">ZySale</h2>
+                  <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#f5e663] flex items-center justify-center"><Zap size={15} className="text-[#2a2200]" fill="#2a2200" /></span>
+                  <h2 id="h-zysale" className="font-display font-extrabold text-lg sm:text-2xl italic">ZySale</h2>
                   <span className="text-xs text-white/50">Harga turun sementara</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -202,9 +202,9 @@ export default function Home() {
             )}
 
             {/* ───────── Katalog ───────── */}
-            <section id="katalog" className="mt-16 scroll-mt-24" aria-labelledby="h-catalog">
+            <section id="katalog" className="mt-10 sm:mt-16 scroll-mt-24" aria-labelledby="h-catalog">
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
-                <h2 id="h-catalog" className="font-display font-bold text-xl sm:text-2xl">Katalog game</h2>
+                <h2 id="h-catalog" className="font-display font-bold text-lg sm:text-2xl">Katalog game</h2>
                 <div className="relative sm:w-72">
                   <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
                   <input
@@ -225,7 +225,7 @@ export default function Home() {
                     role="tab"
                     aria-selected={tab === t.id}
                     onClick={() => setTab(t.id)}
-                    className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                    className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                       tab === t.id ? 'bg-primary text-white' : 'bg-white/[0.04] border border-white/10 text-white/60 hover:text-white'
                     }`}
                   >
@@ -235,8 +235,8 @@ export default function Home() {
               </div>
 
               {loading ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                  {[...Array(12)].map((_, i) => <div key={i} className="skeleton aspect-square rounded-2xl" />)}
+                <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
+                  {[...Array(12)].map((_, i) => <div key={i} className="skeleton aspect-square rounded-xl sm:rounded-2xl" />)}
                 </div>
               ) : filtered.length === 0 ? (
                 <div className="text-center py-16">
@@ -246,20 +246,20 @@ export default function Home() {
                 </div>
               ) : (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
                     {filtered.slice(0, visible).map((g) => (
-                      <Link key={g.id} href={`/topup/${g.id}`} onClick={() => rememberGame(g)} className="group block rounded-2xl overflow-hidden bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 transition-colors">
+                      <Link key={g.id} href={`/topup/${g.id}`} onClick={() => rememberGame(g)} className="group block rounded-xl sm:rounded-2xl overflow-hidden bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 transition-colors">
                         <div className="relative aspect-square overflow-hidden">
                           <GameArt game={g} className="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]" />
                           {g.is_trending && (
-                            <span className="absolute top-2 right-2 flex items-center gap-1 bg-[#f5e663] text-[#2a2200] text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                            <span className="absolute top-1 right-1 sm:top-2 sm:right-2 flex items-center gap-0.5 sm:gap-1 bg-[#f5e663] text-[#2a2200] text-[8px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full">
                               <Flame size={10} fill="currentColor" /> HOT
                             </span>
                           )}
                         </div>
-                        <div className="p-3">
-                          <div className="font-semibold text-sm truncate">{g.name}</div>
-                          <div className="text-xs text-white/45 truncate mt-0.5">{g.publisher}</div>
+                        <div className="p-2 sm:p-3">
+                          <div className="font-semibold text-[12px] sm:text-sm truncate">{g.name}</div>
+                          <div className="text-[10px] sm:text-xs text-white/45 truncate mt-0.5">{g.publisher}</div>
                         </div>
                       </Link>
                     ))}
@@ -277,10 +277,10 @@ export default function Home() {
 
             {/* ───────── ZyArena ───────── */}
             {otherProducts.length > 0 && (
-              <section className="mt-16" aria-labelledby="h-zyarena">
+              <section className="mt-10 sm:mt-16" aria-labelledby="h-zyarena">
                 <div className="flex items-end justify-between mb-4">
                   <div>
-                    <h2 id="h-zyarena" className="font-display font-extrabold text-xl sm:text-2xl italic">ZyArena</h2>
+                    <h2 id="h-zyarena" className="font-display font-extrabold text-lg sm:text-2xl italic">ZyArena</h2>
                     <p className="text-white/45 text-sm mt-0.5">Akun game dan layanan lainnya</p>
                   </div>
                   <Link href="/produk-lainnya" className="flex items-center gap-1 text-sm text-primary-glow hover:text-white">
@@ -291,7 +291,7 @@ export default function Home() {
                   {otherProducts.map((p) => {
                     const cover = p.shop_product_images?.[0]?.image_url;
                     return (
-                      <Link key={p.id} href="/produk-lainnya" className="flex-shrink-0 w-36 rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 transition-colors p-2.5">
+                      <Link key={p.id} href="/produk-lainnya" className="flex-shrink-0 w-32 sm:w-36 rounded-xl sm:rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 transition-colors p-2 sm:p-2.5">
                         <div className="aspect-square rounded-xl bg-white/[0.04] overflow-hidden flex items-center justify-center mb-2">
                           {cover ? <img src={cover} alt={p.title} loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={20} className="text-white/30" />}
                         </div>
@@ -308,7 +308,7 @@ export default function Home() {
           </main>
 
           {/* ───────── Angka & keunggulan ───────── */}
-          <div className="border-y border-white/10 bg-white/[0.02] mt-16">
+          <div className="border-y border-white/10 bg-white/[0.02] mt-10 sm:mt-16">
             <div className="max-w-6xl mx-auto px-4 py-6 grid grid-cols-2 md:grid-cols-4 gap-5 text-center">
               {[
                 { v: '2.5 Juta+', l: 'Transaksi sukses' },
@@ -317,30 +317,30 @@ export default function Home() {
                 { v: '4.9 / 5', l: 'Rating pengguna' },
               ].map((s) => (
                 <div key={s.l}>
-                  <div className="font-display text-2xl font-extrabold text-primary-glow">{s.v}</div>
+                  <div className="font-display text-xl sm:text-2xl font-bold sm:font-extrabold text-primary-glow">{s.v}</div>
                   <div className="text-white/45 text-xs mt-0.5">{s.l}</div>
                 </div>
               ))}
             </div>
           </div>
 
-          <section className="max-w-6xl mx-auto px-4 mt-12 grid md:grid-cols-3 gap-4" aria-label="Kenapa top up di sini">
+          <section className="max-w-6xl mx-auto px-4 mt-8 sm:mt-12 grid md:grid-cols-3 gap-3 sm:gap-4" aria-label="Kenapa top up di sini">
             {[
               { icon: <Zap size={20} className="text-[#f5e663]" fill="#f5e663" />, title: 'Proses instan', desc: 'Diamond langsung masuk ke akun dalam hitungan detik setelah pembayaran.' },
               { icon: <Shield size={20} className="text-primary-glow" />, title: 'Aman dan terpercaya', desc: 'Transaksi diamankan dengan enkripsi SSL. Jutaan transaksi sudah berhasil.' },
               { icon: <BadgeDollarSign size={20} className="text-primary-glow" />, title: 'Harga terbaik', desc: 'Harga kompetitif dengan banyak pilihan metode pembayaran.' },
             ].map((f) => (
-              <div key={f.title} className="rounded-2xl bg-white/[0.035] border border-white/10 p-6">
-                <div className="w-10 h-10 rounded-xl bg-white/[0.06] flex items-center justify-center mb-4">{f.icon}</div>
-                <h3 className="font-display font-bold text-lg mb-1.5">{f.title}</h3>
-                <p className="text-white/55 text-sm leading-relaxed">{f.desc}</p>
+              <div key={f.title} className="rounded-xl sm:rounded-2xl bg-white/[0.035] border border-white/10 p-4 sm:p-6">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/[0.06] flex items-center justify-center mb-3 sm:mb-4">{f.icon}</div>
+                <h3 className="font-display font-bold text-base sm:text-lg mb-1">{f.title}</h3>
+                <p className="text-white/55 text-[13px] sm:text-sm leading-relaxed">{f.desc}</p>
               </div>
             ))}
           </section>
 
           <SponsorSection sponsors={sponsors} />
 
-          <footer className="border-t border-white/10 mt-16 py-10">
+          <footer className="border-t border-white/10 mt-10 sm:mt-16 py-8 sm:py-10">
             <div className="max-w-6xl mx-auto px-4 text-center">
               <div className="flex items-center gap-2.5 justify-center mb-2">
                 <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-glow to-primary flex items-center justify-center">
@@ -380,7 +380,7 @@ export default function Home() {
 /* Garis kilat di bawah judul: satu-satunya gerak otomatis di halaman ini selain geser banner */
 function KilatLine() {
   return (
-    <svg className="zy-kilat mx-auto mt-4" width="300" height="26" viewBox="0 0 300 26" fill="none" aria-hidden="true">
+    <svg className="zy-kilat mx-auto mt-3 sm:mt-4 w-[190px] sm:w-[300px] h-auto" viewBox="0 0 300 26" fill="none" aria-hidden="true">
       <path d="M2 13 H112 L128 3 L142 23 L156 8 L168 13 H298" stroke="rgba(168,85,247,0.35)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       <path className="zy-kilat-core" d="M2 13 H112 L128 3 L142 23 L156 8 L168 13 H298" stroke="#f5e663" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 6px rgba(245,230,99,0.6))' }} />
     </svg>
@@ -574,11 +574,11 @@ function FlashSaleCard({ sale }) {
   const href = p.game_id ? `/topup/${p.game_id}?product=${p.id}` : '/produk-lainnya';
 
   return (
-    <Link href={href} className="relative flex items-center gap-3 p-3 rounded-2xl bg-white/[0.035] border border-[#f5e663]/25 hover:border-[#f5e663]/60 transition-colors">
+    <Link href={href} className="relative flex items-center gap-3 p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white/[0.035] border border-[#f5e663]/25 hover:border-[#f5e663]/60 transition-colors">
       {discount > 0 && (
         <span className="absolute -top-2 left-3 bg-[#f5e663] text-[#2a2200] text-[10px] font-extrabold px-2 py-0.5 rounded-full">-{discount}%</span>
       )}
-      <div className="w-14 h-14 flex-shrink-0 bg-white/[0.05] rounded-xl flex items-center justify-center overflow-hidden">
+      <div className="w-11 h-11 sm:w-14 sm:h-14 flex-shrink-0 bg-white/[0.05] rounded-lg sm:rounded-xl flex items-center justify-center overflow-hidden">
         {sale.image_url ? <img src={sale.image_url} alt={p.name} loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={18} className="text-white/30" />}
       </div>
       <div className="min-w-0 flex-1">
@@ -600,9 +600,9 @@ function ReviewsSection({ reviews }) {
   const scrollByCard = (dir) => scrollRef.current?.scrollBy({ left: dir * 280, behavior: 'smooth' });
 
   return (
-    <section className="mt-16" aria-labelledby="h-reviews">
+    <section className="mt-10 sm:mt-16" aria-labelledby="h-reviews">
       <div className="flex items-center justify-between mb-4">
-        <h2 id="h-reviews" className="font-display font-bold text-xl sm:text-2xl">Kata mereka</h2>
+        <h2 id="h-reviews" className="font-display font-bold text-lg sm:text-2xl">Kata mereka</h2>
         <div className="hidden sm:flex gap-1.5">
           <button onClick={() => scrollByCard(-1)} aria-label="Ulasan sebelumnya" className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-white/60 hover:text-white"><ChevronLeft size={16} /></button>
           <button onClick={() => scrollByCard(1)} aria-label="Ulasan berikutnya" className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-white/60 hover:text-white"><ChevronRight size={16} /></button>
@@ -634,8 +634,8 @@ function ReviewsSection({ reviews }) {
 function SponsorSection({ sponsors }) {
   if (!sponsors || sponsors.length === 0) return null;
   return (
-    <section className="max-w-6xl mx-auto px-4 mt-16" aria-labelledby="h-sponsor">
-      <h2 id="h-sponsor" className="font-display font-bold text-xl sm:text-2xl mb-4">Didukung oleh</h2>
+    <section className="max-w-6xl mx-auto px-4 mt-10 sm:mt-16" aria-labelledby="h-sponsor">
+      <h2 id="h-sponsor" className="font-display font-bold text-lg sm:text-2xl mb-4">Didukung oleh</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {sponsors.map((s) => {
           const Tag = s.link_url ? 'a' : 'div';
