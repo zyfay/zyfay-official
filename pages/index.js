@@ -1,16 +1,35 @@
 // pages/index.js
+// Beranda Zyfay. Data & fungsi sama seperti sebelumnya (game, banner, ZySale, ZyArena, ulasan, sponsor),
+// tampilannya baru: navbar melayang, banner geser, pencarian besar, "Terakhir dilihat", katalog grid.
 import Head from 'next/head';
 import Link from 'next/link';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Search, Flame, Smartphone, Monitor, ChevronRight, ChevronLeft, Zap, Shield,
-  BadgeDollarSign, Star, Ticket, Gamepad2, Clock, PackageSearch, ImageIcon, Award, ExternalLink, Quote,
+  BadgeDollarSign, Star, Ticket, Gamepad2, Clock, PackageSearch, ImageIcon, Award, ExternalLink, Quote, Trash2,
 } from 'lucide-react';
-import Navbar from '../components/Navbar';
+import HomeNav from '../components/HomeNav';
 import LiveChat from '../components/LiveChat';
 import { supabase } from '../lib/supabase';
 
-const PAGE_SIZE = 8;
+const PAGE_STEP = 12;
+const RECENT_KEY = 'zy_recent_games';
+
+const HERO_GRID = {
+  backgroundImage:
+    'radial-gradient(60% 55% at 50% 0%, rgba(139,61,255,0.24), transparent 70%), linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px)',
+  backgroundSize: 'auto, 44px 44px, 44px 44px',
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 55%, transparent)',
+  maskImage: 'linear-gradient(to bottom, #000 55%, transparent)',
+};
+
+function rememberGame(g) {
+  try {
+    const cur = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const next = [{ id: g.id, name: g.name, publisher: g.publisher, image_url: g.image_url }, ...cur.filter((x) => x.id !== g.id)].slice(0, 6);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch (e) { /* localStorage bisa tidak tersedia, abaikan */ }
+}
 
 export default function Home() {
   const [games, setGames] = useState([]);
@@ -20,9 +39,10 @@ export default function Home() {
   const [flashSales, setFlashSales] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [otherProducts, setOtherProducts] = useState([]);
+  const [recent, setRecent] = useState([]);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('all');
-  const [page, setPage] = useState(0);
+  const [visible, setVisible] = useState(PAGE_STEP);
   const [loading, setLoading] = useState(true);
   const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'Zyfay';
 
@@ -33,592 +53,453 @@ export default function Home() {
     fetchFlashSales();
     fetchReviews();
     fetchOtherProducts();
+    try { setRecent(JSON.parse(localStorage.getItem(RECENT_KEY) || '[]')); } catch (e) { /* abaikan */ }
   }, []);
 
-  useEffect(() => { setPage(0); }, [search, tab]);
+  useEffect(() => { setVisible(PAGE_STEP); }, [search, tab]);
 
   async function fetchGames() {
-    const { data } = await supabase
-      .from('games')
-      .select('*')
-      .eq('is_active', true)
-      .order('sort_order');
+    const { data } = await supabase.from('games').select('*').eq('is_active', true).order('sort_order');
     setGames(data || []);
     setLoading(false);
   }
-
-  async function fetchBanners() {
-    try {
-      const res = await fetch('/api/banners');
-      const data = await res.json();
-      setBanners(data.banners || []);
-    } catch (e) { console.error(e); }
-    finally { setBannersLoaded(true); }
+  async function fetchJson(url, pick, set) {
+    try { const res = await fetch(url); const data = await res.json(); set(pick(data)); } catch (e) { console.error(e); }
   }
+  const fetchBanners = async () => { await fetchJson('/api/banners', (d) => d.banners || [], setBanners); setBannersLoaded(true); };
+  const fetchSponsors = () => fetchJson('/api/sponsors', (d) => d.sponsors || [], setSponsors);
+  const fetchFlashSales = () => fetchJson('/api/flash-sales', (d) => d.flash_sales || [], setFlashSales);
+  const fetchReviews = () => fetchJson('/api/reviews', (d) => d.reviews || [], setReviews);
+  const fetchOtherProducts = () => fetchJson('/api/shop-products', (d) => (d.products || []).slice(0, 8), setOtherProducts);
 
-  async function fetchSponsors() {
-    try {
-      const res = await fetch('/api/sponsors');
-      const data = await res.json();
-      setSponsors(data.sponsors || []);
-    } catch (e) { console.error(e); }
-  }
-
-  async function fetchFlashSales() {
-    try {
-      const res = await fetch('/api/flash-sales');
-      const data = await res.json();
-      setFlashSales(data.flash_sales || []);
-    } catch (e) { console.error(e); }
-  }
-
-  async function fetchReviews() {
-    try {
-      const res = await fetch('/api/reviews');
-      const data = await res.json();
-      setReviews(data.reviews || []);
-    } catch (e) { console.error(e); }
-  }
-
-  async function fetchOtherProducts() {
-    try {
-      const res = await fetch('/api/shop-products');
-      const data = await res.json();
-      setOtherProducts((data.products || []).slice(0, 6));
-    } catch (e) { console.error(e); }
-  }
-
-  const filtered = games.filter((g) => {
+  const filtered = useMemo(() => games.filter((g) => {
     const matchSearch = g.name.toLowerCase().includes(search.toLowerCase());
     if (tab === 'all') return matchSearch;
     if (tab === 'trending') return matchSearch && g.is_trending;
     return matchSearch && g.category === tab;
-  });
+  }), [games, search, tab]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const trending = useMemo(() => games.filter((g) => g.is_trending), [games]);
+  const popular = (trending.length ? trending : games).slice(0, 8);
 
   const tabs = [
     { id: 'all', label: 'Semua', icon: <Star size={14} /> },
     { id: 'trending', label: 'Trending', icon: <Flame size={14} /> },
     { id: 'mobile', label: 'Mobile', icon: <Smartphone size={14} /> },
     { id: 'voucher', label: 'Voucher', icon: <Ticket size={14} /> },
-    { id: 'pc', label: 'Pc / Console', icon: <Monitor size={14} /> },
+    { id: 'pc', label: 'PC / Console', icon: <Monitor size={14} /> },
     { id: 'steam', label: 'Steam', icon: <Gamepad2 size={14} /> },
   ];
+
+  const jumpToCatalog = () => document.getElementById('katalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  function clearRecent() {
+    try { localStorage.removeItem(RECENT_KEY); } catch (e) { /* abaikan */ }
+    setRecent([]);
+  }
 
   return (
     <>
       <Head>
         <title>{siteName} — Top Up Game Tercepat</title>
         <meta name="description" content="Top up game murah, cepat, terpercaya. ML, Free Fire, PUBG, Valorant dan 100+ game." />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
-      <div className="min-h-screen bg-bg">
-        <Navbar />
+      <div className="min-h-screen bg-[#08060f] text-white relative overflow-x-clip">
+        <div aria-hidden className="absolute inset-x-0 top-0 h-[720px] pointer-events-none" style={HERO_GRID} />
 
-        <div className="max-w-6xl mx-auto px-4 py-6">
-          {/* Pill */}
-          <div className="flex justify-center mb-4">
-            <div className="bg-primary text-white text-sm font-semibold rounded-full px-5 py-2 shadow-glow">
-              Topup secepat kilat!
-            </div>
-          </div>
+        <div className="relative">
+          <HomeNav />
 
-          {/* Carousel */}
-          {!bannersLoaded || loading ? (
-            <div className="max-w-2xl mx-auto">
-              <div className="skeleton aspect-video rounded-2xl" />
-            </div>
-          ) : (
-            <BannerCarousel banners={banners} fallbackGames={games.filter(g => g.is_trending).slice(0, 5)} />
-          )}
-
-          {/* Ulasan Pembeli */}
-          <ReviewsSection reviews={reviews} />
-
-          {/* ZySale */}
-          <div className="mt-10">
-            <div className="flex justify-center mb-4">
-              <div className="bg-primary/15 border border-primary/30 text-primary-glow font-display italic font-bold text-lg rounded-full px-6 py-1.5">
-                ZySale!
-              </div>
-            </div>
-
-            {flashSales.length === 0 ? (
-              <div className="card p-8 text-center text-muted">
-                <Flame size={30} className="mx-auto mb-2 opacity-30" />
-                <p className="text-sm">Belum ada flash sale saat ini</p>
-              </div>
+          {/* ───────── Hero ───────── */}
+          <section className="pt-8 sm:pt-12">
+            {!bannersLoaded || loading ? (
+              <div className="max-w-[880px] mx-auto px-4"><div className="skeleton aspect-[16/9] sm:aspect-[2/1] lg:aspect-[2.6/1] rounded-3xl" /></div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {flashSales.slice(0, 4).map(fs => (
-                  <FlashSaleCard key={fs.id} sale={fs} />
+              <HeroCarousel banners={banners} fallbackGames={trending.slice(0, 5)} />
+            )}
+
+            <div className="max-w-3xl mx-auto px-4 text-center mt-10 sm:mt-14">
+              <h1 className="font-display font-extrabold tracking-tight leading-[1.05] text-[clamp(2.1rem,6vw,3.8rem)]">
+                Top up game, masuk dalam hitungan detik.
+              </h1>
+              <KilatLine />
+              <p className="text-white/60 mt-5 max-w-xl mx-auto text-[15px] leading-relaxed">
+                Diamond, voucher, dan saldo game langsung ke akunmu. Bayar pakai QRIS, transfer bank, atau saldo {siteName}.
+              </p>
+
+              <div className="relative mt-7 max-w-2xl mx-auto">
+                <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+                <input
+                  type="search"
+                  aria-label="Cari game atau voucher"
+                  placeholder="Cari game atau voucher…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') jumpToCatalog(); }}
+                  className="w-full h-14 rounded-2xl bg-white/[0.04] border border-white/10 pl-12 pr-4 text-[15px] text-white placeholder-white/35 outline-none transition focus:border-primary-glow focus:bg-white/[0.06] focus:shadow-[0_0_0_4px_rgba(168,85,247,0.18)]"
+                />
+              </div>
+            </div>
+          </section>
+
+          <main className="max-w-6xl mx-auto px-4">
+            {/* ───────── Terakhir dilihat ───────── */}
+            {recent.length > 0 && (
+              <section className="mt-14" aria-labelledby="h-recent">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 id="h-recent" className="font-display font-bold text-xl">Terakhir dilihat</h2>
+                  <button onClick={clearRecent} className="flex items-center gap-1.5 text-xs text-white/50 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/5">
+                    <Trash2 size={12} /> Hapus riwayat
+                  </button>
+                </div>
+                <div className="flex gap-2.5 overflow-x-auto zy-noscroll pb-1">
+                  {recent.map((g) => (
+                    <Link key={g.id} href={`/topup/${g.id}`} className="flex-shrink-0 w-52 flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/50 transition-colors">
+                      <GameArt game={g} className="w-11 h-11 rounded-xl flex-shrink-0" small />
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">{g.name}</div>
+                        <div className="text-xs text-white/45 truncate">{g.publisher}</div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ───────── Lagi ramai ───────── */}
+            {popular.length > 0 && (
+              <section className="mt-14" aria-labelledby="h-popular">
+                <h2 id="h-popular" className="font-display font-bold text-xl sm:text-2xl mb-4">{trending.length ? 'Lagi ramai' : 'Game pilihan'}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {popular.map((g) => (
+                    <Link key={g.id} href={`/topup/${g.id}`} onClick={() => rememberGame(g)} className="group flex items-center gap-3.5 p-3 rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 hover:bg-white/[0.06] transition-colors">
+                      <GameArt game={g} className="w-14 h-14 rounded-xl flex-shrink-0" small />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-sm truncate">{g.name}</div>
+                        <div className="text-xs text-white/45 truncate mt-0.5">{g.publisher}</div>
+                      </div>
+                      <ChevronRight size={16} className="text-white/30 group-hover:text-primary-glow transition-colors flex-shrink-0" />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* ───────── ZySale ───────── */}
+            {flashSales.length > 0 && (
+              <section className="mt-14" aria-labelledby="h-zysale">
+                <div className="flex items-center gap-2.5 mb-4">
+                  <span className="w-8 h-8 rounded-lg bg-[#f5e663] flex items-center justify-center"><Zap size={16} className="text-[#2a2200]" fill="#2a2200" /></span>
+                  <h2 id="h-zysale" className="font-display font-extrabold text-xl sm:text-2xl italic">ZySale</h2>
+                  <span className="text-xs text-white/50">Harga turun sementara</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {flashSales.slice(0, 4).map((fs) => <FlashSaleCard key={fs.id} sale={fs} />)}
+                </div>
+              </section>
+            )}
+
+            {/* ───────── Katalog ───────── */}
+            <section id="katalog" className="mt-16 scroll-mt-24" aria-labelledby="h-catalog">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
+                <h2 id="h-catalog" className="font-display font-bold text-xl sm:text-2xl">Katalog game</h2>
+                <div className="relative sm:w-72">
+                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
+                  <input
+                    type="search"
+                    aria-label="Cari di katalog"
+                    placeholder="Cari di katalog…"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full h-11 rounded-xl bg-white/[0.04] border border-white/10 pl-10 pr-3 text-sm placeholder-white/35 outline-none focus:border-primary-glow"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2 overflow-x-auto zy-noscroll pb-3 mb-2" role="tablist" aria-label="Kategori game">
+                {tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    role="tab"
+                    aria-selected={tab === t.id}
+                    onClick={() => setTab(t.id)}
+                    className={`flex-shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                      tab === t.id ? 'bg-primary text-white' : 'bg-white/[0.04] border border-white/10 text-white/60 hover:text-white'
+                    }`}
+                  >
+                    {t.icon} {t.label}
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
 
-          {/* Produk Zyfay Lainnya */}
-          <div className="mt-10">
-            <div className="flex justify-center mb-4">
-              <div className="bg-primary/15 border border-primary/30 text-primary-glow font-display italic font-bold text-lg rounded-full px-6 py-1.5">
-                ZyArena
-              </div>
-            </div>
-
-            <Link href="/produk-lainnya" className="card block p-5 hover:border-primary/40 transition-colors relative">
-              <ChevronRight size={20} className="absolute top-4 right-4 text-muted" />
-              {otherProducts.length === 0 ? (
-                <div className="flex items-center gap-3 text-muted py-4">
-                  <PackageSearch size={28} className="opacity-40 flex-shrink-0" />
-                  <span className="text-sm">Belum ada produk yang ditampilkan.</span>
+              {loading ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {[...Array(12)].map((_, i) => <div key={i} className="skeleton aspect-square rounded-2xl" />)}
+                </div>
+              ) : filtered.length === 0 ? (
+                <div className="text-center py-16">
+                  <Search size={36} className="text-white/25 mx-auto mb-3" />
+                  <p className="text-white/70 font-medium">Game tidak ditemukan</p>
+                  <p className="text-white/40 text-sm mt-1">Coba kata lain, atau pilih kategori Semua.</p>
                 </div>
               ) : (
-                <div className="flex gap-3 overflow-x-auto pr-6">
-                  {otherProducts.map(p => {
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {filtered.slice(0, visible).map((g) => (
+                      <Link key={g.id} href={`/topup/${g.id}`} onClick={() => rememberGame(g)} className="group block rounded-2xl overflow-hidden bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 transition-colors">
+                        <div className="relative aspect-square overflow-hidden">
+                          <GameArt game={g} className="w-full h-full transition-transform duration-300 group-hover:scale-[1.04]" />
+                          {g.is_trending && (
+                            <span className="absolute top-2 right-2 flex items-center gap-1 bg-[#f5e663] text-[#2a2200] text-[10px] font-extrabold px-2 py-0.5 rounded-full">
+                              <Flame size={10} fill="currentColor" /> HOT
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-3">
+                          <div className="font-semibold text-sm truncate">{g.name}</div>
+                          <div className="text-xs text-white/45 truncate mt-0.5">{g.publisher}</div>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                  {visible < filtered.length && (
+                    <div className="text-center mt-6">
+                      <button onClick={() => setVisible((v) => v + PAGE_STEP)} className="px-6 py-3 rounded-xl bg-white/[0.05] border border-white/10 hover:border-primary-glow/60 text-sm font-medium transition-colors">
+                        Tampilkan lebih banyak ({filtered.length - visible})
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </section>
+
+            {/* ───────── ZyArena ───────── */}
+            {otherProducts.length > 0 && (
+              <section className="mt-16" aria-labelledby="h-zyarena">
+                <div className="flex items-end justify-between mb-4">
+                  <div>
+                    <h2 id="h-zyarena" className="font-display font-extrabold text-xl sm:text-2xl italic">ZyArena</h2>
+                    <p className="text-white/45 text-sm mt-0.5">Akun game dan layanan lainnya</p>
+                  </div>
+                  <Link href="/produk-lainnya" className="flex items-center gap-1 text-sm text-primary-glow hover:text-white">
+                    Lihat semua <ChevronRight size={15} />
+                  </Link>
+                </div>
+                <div className="flex gap-3 overflow-x-auto zy-noscroll pb-1">
+                  {otherProducts.map((p) => {
                     const cover = p.shop_product_images?.[0]?.image_url;
                     return (
-                      <div key={p.id} className="flex-shrink-0 w-32 bg-card-hover rounded-xl p-2.5">
-                        <div className="w-full aspect-square bg-card rounded-lg mb-2 flex items-center justify-center overflow-hidden">
-                          {cover
-                            ? <img src={cover} alt={p.title} className="w-full h-full object-cover" />
-                            : <ImageIcon size={20} className="text-muted" />}
+                      <Link key={p.id} href="/produk-lainnya" className="flex-shrink-0 w-36 rounded-2xl bg-white/[0.035] border border-white/10 hover:border-primary-glow/60 transition-colors p-2.5">
+                        <div className="aspect-square rounded-xl bg-white/[0.04] overflow-hidden flex items-center justify-center mb-2">
+                          {cover ? <img src={cover} alt={p.title} loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={20} className="text-white/30" />}
                         </div>
                         <div className="text-xs font-medium truncate">{p.title}</div>
-                        <div className="text-primary-glow text-xs font-bold mt-0.5">Rp {p.price?.toLocaleString('id-ID')}</div>
-                      </div>
+                        <div className="text-primary-glow text-xs font-bold mt-0.5">{p.price > 0 ? `Rp ${p.price.toLocaleString('id-ID')}` : 'Hubungi admin'}</div>
+                      </Link>
                     );
                   })}
                 </div>
-              )}
-            </Link>
-          </div>
-        </div>
+              </section>
+            )}
 
-        {/* Stats */}
-        <div className="border-y border-border bg-surface mt-4">
-          <div className="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-around gap-4">
-            {[
-              { v: '2.5 Juta+', l: 'Transaksi Sukses' },
-              { v: '100+', l: 'Game Tersedia' },
-              { v: '500K+', l: 'Member Aktif' },
-              { v: '4.9 / 5', l: 'Rating Pengguna' },
-            ].map((s) => (
-              <div key={s.l} className="text-center">
-                <div className="font-display text-2xl font-bold text-primary-glow">{s.v}</div>
-                <div className="text-muted text-xs mt-0.5">{s.l}</div>
-              </div>
-            ))}
-          </div>
-        </div>
+            <ReviewsSection reviews={reviews} />
+          </main>
 
-        {/* Games */}
-        <div className="max-w-6xl mx-auto px-4 py-10" id="games">
-          {/* Search */}
-          <div className="relative max-w-lg mx-auto mb-6">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
-            <input
-              type="text"
-              placeholder="Cari game..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="input-field"
-              style={{ paddingLeft: '2.75rem' }}
-            />
-          </div>
-
-          {/* Tabs */}
-          <div className="grid grid-cols-3 gap-2 mb-6 max-w-lg mx-auto">
-            {tabs.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all whitespace-nowrap ${
-                  tab === t.id
-                    ? 'bg-primary text-white'
-                    : 'bg-card text-muted hover:text-white border border-border'
-                }`}
-              >
-                {t.icon} {t.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Grid */}
-          {loading ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {[...Array(10)].map((_, i) => (
-                <div key={i} className="skeleton aspect-square rounded-2xl" />
+          {/* ───────── Angka & keunggulan ───────── */}
+          <div className="border-y border-white/10 bg-white/[0.02] mt-16">
+            <div className="max-w-6xl mx-auto px-4 py-6 grid grid-cols-2 md:grid-cols-4 gap-5 text-center">
+              {[
+                { v: '2.5 Juta+', l: 'Transaksi sukses' },
+                { v: '100+', l: 'Game tersedia' },
+                { v: '500K+', l: 'Member aktif' },
+                { v: '4.9 / 5', l: 'Rating pengguna' },
+              ].map((s) => (
+                <div key={s.l}>
+                  <div className="font-display text-2xl font-extrabold text-primary-glow">{s.v}</div>
+                  <div className="text-white/45 text-xs mt-0.5">{s.l}</div>
+                </div>
               ))}
             </div>
-          ) : filtered.length === 0 ? (
-            <div className="text-center py-20">
-              <Search size={40} className="text-muted mx-auto mb-3" />
-              <p className="text-muted">Game tidak ditemukan</p>
-            </div>
-          ) : (
-            <GamesSlider filtered={filtered} page={page} setPage={setPage} totalPages={totalPages} />
-          )}
+          </div>
 
-          {/* Features */}
-          <div className="grid md:grid-cols-3 gap-4 mt-16">
+          <section className="max-w-6xl mx-auto px-4 mt-12 grid md:grid-cols-3 gap-4" aria-label="Kenapa top up di sini">
             {[
-              { icon: <Zap size={22} className="text-primary-glow" />, title: 'Proses Instan', desc: 'Diamond langsung masuk ke akun dalam hitungan detik setelah pembayaran.' },
-              { icon: <Shield size={22} className="text-primary-glow" />, title: 'Aman & Terpercaya', desc: 'Transaksi diamankan dengan enkripsi SSL. 2 juta+ transaksi berhasil.' },
-              { icon: <BadgeDollarSign size={22} className="text-primary-glow" />, title: 'Harga Terbaik', desc: 'Harga kompetitif dengan banyak pilihan metode pembayaran.' },
+              { icon: <Zap size={20} className="text-[#f5e663]" fill="#f5e663" />, title: 'Proses instan', desc: 'Diamond langsung masuk ke akun dalam hitungan detik setelah pembayaran.' },
+              { icon: <Shield size={20} className="text-primary-glow" />, title: 'Aman dan terpercaya', desc: 'Transaksi diamankan dengan enkripsi SSL. Jutaan transaksi sudah berhasil.' },
+              { icon: <BadgeDollarSign size={20} className="text-primary-glow" />, title: 'Harga terbaik', desc: 'Harga kompetitif dengan banyak pilihan metode pembayaran.' },
             ].map((f) => (
-              <div key={f.title} className="card p-6">
-                <div className="w-10 h-10 bg-primary/15 rounded-xl flex items-center justify-center mb-4">
-                  {f.icon}
-                </div>
-                <h3 className="font-display font-bold text-lg mb-2">{f.title}</h3>
-                <p className="text-muted text-sm">{f.desc}</p>
+              <div key={f.title} className="rounded-2xl bg-white/[0.035] border border-white/10 p-6">
+                <div className="w-10 h-10 rounded-xl bg-white/[0.06] flex items-center justify-center mb-4">{f.icon}</div>
+                <h3 className="font-display font-bold text-lg mb-1.5">{f.title}</h3>
+                <p className="text-white/55 text-sm leading-relaxed">{f.desc}</p>
               </div>
             ))}
-          </div>
-        </div>
+          </section>
 
-        {/* Sponsor */}
-        <SponsorSection sponsors={sponsors} />
+          <SponsorSection sponsors={sponsors} />
 
-        {/* Footer */}
-        <footer className="border-t border-border bg-surface mt-10 py-8">
-          <div className="max-w-6xl mx-auto px-4 text-center">
-            <div className="flex items-center gap-2 justify-center mb-2">
-              <div className="w-7 h-7 bg-primary rounded-lg flex items-center justify-center">
-                <Zap size={14} className="text-white" fill="white" />
+          <footer className="border-t border-white/10 mt-16 py-10">
+            <div className="max-w-6xl mx-auto px-4 text-center">
+              <div className="flex items-center gap-2.5 justify-center mb-2">
+                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-glow to-primary flex items-center justify-center">
+                  <Zap size={16} className="text-white" fill="white" />
+                </span>
+                <span className="font-display text-xl font-extrabold">{siteName}</span>
               </div>
-              <span className="font-display text-xl font-bold text-white">{siteName}</span>
+              <p className="text-white/45 text-sm">Top up game terpercaya, harga terbaik, transaksi aman.</p>
+              <div className="flex justify-center gap-5 mt-4 text-white/50 text-sm flex-wrap">
+                <a href="#" className="hover:text-white transition-colors">Tentang kami</a>
+                <a href="#" className="hover:text-white transition-colors">Kebijakan privasi</a>
+                <Link href="/cek-pesanan" className="hover:text-white transition-colors">Cek pesanan</Link>
+              </div>
+              <p className="text-white/25 text-xs mt-5">© {new Date().getFullYear()} {siteName}. All Rights Reserved.</p>
             </div>
-            <p className="text-muted text-sm">Top Up Game Terpercaya · Harga Terbaik · Transaksi Aman</p>
-            <div className="flex justify-center gap-4 mt-4 text-muted text-sm flex-wrap">
-              <a href="#" className="hover:text-white transition-colors">Tentang Kami</a>
-              <a href="#" className="hover:text-white transition-colors">Kebijakan Privasi</a>
-              <Link href="/cek-pesanan" className="hover:text-white transition-colors">Cek Pesanan</Link>
-            </div>
-            <p className="text-muted/40 text-xs mt-4">© {new Date().getFullYear()} {siteName}. All Rights Reserved.</p>
-          </div>
-        </footer>
+          </footer>
+        </div>
 
         <LiveChat />
       </div>
+
+      <style jsx global>{`
+        .zy-noscroll { scrollbar-width: none; -ms-overflow-style: none; }
+        .zy-noscroll::-webkit-scrollbar { display: none; }
+        @keyframes zyDraw { from { stroke-dashoffset: 520; } to { stroke-dashoffset: 0; } }
+        @keyframes zyFlash { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+        .zy-kilat path { stroke-dasharray: 520; animation: zyDraw 1.1s cubic-bezier(.3,.7,.2,1) .25s both; }
+        .zy-kilat .zy-kilat-core { animation: zyDraw 1.1s cubic-bezier(.3,.7,.2,1) .25s both, zyFlash 3.2s ease-in-out 1.4s infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .zy-kilat path, .zy-kilat .zy-kilat-core { animation: none; stroke-dashoffset: 0; }
+        }
+      `}</style>
     </>
   );
 }
 
-function GamesSlider({ filtered, page, setPage, totalPages }) {
-  const startX = useRef(0);
-  const startY = useRef(0);
-  const axisLocked = useRef(null); // 'x' | 'y' | null
-  const [direction, setDirection] = useState(1);
-
-  function onTouchStart(e) {
-    startX.current = e.touches[0].clientX;
-    startY.current = e.touches[0].clientY;
-    axisLocked.current = null;
-  }
-
-  function onTouchMove(e) {
-    if (axisLocked.current) return;
-    const dx = e.touches[0].clientX - startX.current;
-    const dy = e.touches[0].clientY - startY.current;
-    // Baru kunci arah gestur setelah gerakannya cukup jelas (>10px), dan
-    // cuma dianggap swipe horizontal kalau gerakan menyampingnya jelas
-    // lebih dominan daripada gerakan naik/turun (bukan scroll biasa).
-    if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
-      axisLocked.current = Math.abs(dx) > Math.abs(dy) * 1.4 ? 'x' : 'y';
-    }
-  }
-
-  function onTouchEnd(e) {
-    if (axisLocked.current !== 'x') { axisLocked.current = null; return; }
-    const dx = e.changedTouches[0].clientX - startX.current;
-    const threshold = 60;
-    if (dx < -threshold && page < totalPages - 1) {
-      setDirection(1);
-      setPage(p => p + 1);
-    } else if (dx > threshold && page > 0) {
-      setDirection(-1);
-      setPage(p => p - 1);
-    }
-    axisLocked.current = null;
-  }
-
-  const paged = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-
+/* Garis kilat di bawah judul: satu-satunya gerak otomatis di halaman ini selain geser banner */
+function KilatLine() {
   return (
-    <div>
-      <div
-        className="overflow-hidden"
-        style={{ touchAction: 'pan-y' }}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-      >
-        <div
-          key={page}
-          className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 gap-4"
-          style={{ animation: `zySlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1)`, '--zy-dir': direction }}
-        >
-          {paged.map((game) => (
-            <Link key={game.id} href={`/topup/${game.id}`}>
-              <div className="card-hover rounded-2xl overflow-hidden">
-                <div
-                  className="aspect-square flex items-center justify-center relative"
-                  style={{ background: gameGradient(game.id) }}
-                >
-                  {game.image_url ? (
-                    <img src={game.image_url} alt={game.name} className="w-full h-full object-cover" draggable={false} />
-                  ) : (
-                    <div className="font-display text-5xl font-black text-white/20">
-                      {game.name.slice(0, 2).toUpperCase()}
-                    </div>
-                  )}
-                  {game.is_trending && (
-                    <div className="absolute top-2 right-2 bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <Flame size={9} fill="white" /> HOT
-                    </div>
-                  )}
-                </div>
-                <div className="p-3">
-                  <div className="font-semibold text-sm text-white truncate">{game.name}</div>
-                  <div className="text-muted text-xs mt-0.5 truncate">{game.publisher}</div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
+    <svg className="zy-kilat mx-auto mt-4" width="300" height="26" viewBox="0 0 300 26" fill="none" aria-hidden="true">
+      <path d="M2 13 H112 L128 3 L142 23 L156 8 L168 13 H298" stroke="rgba(168,85,247,0.35)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path className="zy-kilat-core" d="M2 13 H112 L128 3 L142 23 L156 8 L168 13 H298" stroke="#f5e663" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ filter: 'drop-shadow(0 0 6px rgba(245,230,99,0.6))' }} />
+    </svg>
+  );
+}
 
-      {/* Dot pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-8">
-          {[...Array(totalPages)].map((_, i) => (
-            <button
-              key={i}
-              onClick={() => { setDirection(i > page ? 1 : -1); setPage(i); }}
-              aria-label={`Halaman ${i + 1}`}
-              className={`rounded-full transition-all ${
-                page === i ? 'w-6 h-2 bg-primary' : 'w-2 h-2 bg-border hover:bg-muted'
-              }`}
-            />
-          ))}
-        </div>
+/* Gambar game: foto kalau ada, kalau tidak inisial di atas gradasi */
+function GameArt({ game, className = '', small = false }) {
+  return (
+    <div className={`relative overflow-hidden flex items-center justify-center ${className}`} style={{ background: gameGradient(game.id) }}>
+      {game.image_url ? (
+        <img src={game.image_url} alt={game.name} loading="lazy" draggable={false} className="w-full h-full object-cover" />
+      ) : (
+        <span className={`font-display font-black text-white/25 ${small ? 'text-lg' : 'text-5xl'}`}>{String(game.name || '?').slice(0, 2).toUpperCase()}</span>
       )}
-
-      <style jsx>{`
-        @keyframes zySlideIn {
-          from { opacity: 0; transform: translateX(calc(var(--zy-dir) * 24px)); }
-          to { opacity: 1; transform: translateX(0); }
-        }
-      `}</style>
     </div>
   );
 }
 
-function ReviewsSection({ reviews }) {
-  const scrollRef = useRef(null);
-
-  if (!reviews || reviews.length === 0) return null;
-
-  function scrollByCard(dir) {
-    scrollRef.current?.scrollBy({ left: dir * 260, behavior: 'smooth' });
-  }
-
-  return (
-    <div className="mt-10">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-primary/15 rounded-lg flex items-center justify-center">
-            <Star size={15} className="text-primary-glow" fill="currentColor" />
-          </div>
-          <h3 className="font-display font-bold text-lg">Kata Mereka</h3>
-        </div>
-        <div className="hidden sm:flex gap-1.5">
-          <button onClick={() => scrollByCard(-1)} className="w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center text-muted hover:text-white transition-colors">
-            <ChevronLeft size={15} />
-          </button>
-          <button onClick={() => scrollByCard(1)} className="w-8 h-8 rounded-full bg-card border border-border flex items-center justify-center text-muted hover:text-white transition-colors">
-            <ChevronRight size={15} />
-          </button>
-        </div>
-      </div>
-
-      <div
-        ref={scrollRef}
-        className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-none"
-        style={{ scrollbarWidth: 'none' }}
-      >
-        {reviews.map(r => (
-          <div
-            key={r.id}
-            className="snap-start flex-shrink-0 w-60 rounded-2xl p-4 relative overflow-hidden"
-            style={{ background: 'linear-gradient(145deg, rgba(139,92,246,0.12), rgba(139,92,246,0.02))', border: '1px solid rgba(139,92,246,0.25)' }}
-          >
-            <Quote size={40} className="absolute -top-2 -right-2 text-primary/10" fill="currentColor" />
-            <div className="flex items-center gap-1 mb-2 relative">
-              {[...Array(5)].map((_, i) => (
-                <Star key={i} size={12} className={i < r.rating ? 'text-amber-400' : 'text-border'} fill="currentColor" />
-              ))}
-            </div>
-            <p className="text-sm text-white/90 leading-relaxed mb-4 relative line-clamp-4">"{r.comment}"</p>
-            <div className="flex items-center gap-2 relative">
-              <div className="w-8 h-8 rounded-full bg-primary/25 flex items-center justify-center text-primary-glow font-bold text-xs flex-shrink-0">
-                {r.reviewer_name.charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0">
-                <div className="text-xs font-semibold truncate">{r.reviewer_name}</div>
-                {r.games?.name && <div className="text-[10px] text-muted truncate">{r.games.name}</div>}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+/* ───────── Banner geser (bisa disentuh, otomatis maju tiap 5 detik) ───────── */
+function HeroCarousel({ banners, fallbackGames }) {
+  const slides = useMemo(
+    () => (banners.length
+      ? banners.map((b, i) => ({ id: b.id ?? `b${i}`, kind: 'banner', b }))
+      : fallbackGames.map((g) => ({ id: g.id, kind: 'game', g }))),
+    [banners, fallbackGames]
   );
-}
-
-function SponsorSection({ sponsors }) {
-  if (!sponsors || sponsors.length === 0) return null;
-
-  return (
-    <div className="max-w-6xl mx-auto px-4 mt-16">
-      <div className="text-center mb-6">
-        <div className="inline-flex items-center gap-2 text-muted text-xs uppercase tracking-widest font-semibold">
-          <span className="w-8 h-px bg-border" />
-          Didukung & Disponsori Oleh
-          <span className="w-8 h-px bg-border" />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {sponsors.map(s => {
-          const CardTag = s.link_url ? 'a' : 'div';
-          const cardProps = s.link_url
-            ? { href: s.link_url, target: '_blank', rel: 'noopener noreferrer' }
-            : {};
-
-          return (
-            <CardTag
-              key={s.id}
-              {...cardProps}
-              className={`card p-5 flex items-start gap-4 transition-all ${s.link_url ? 'hover:border-primary/40 hover:-translate-y-0.5' : ''}`}
-            >
-              <div className="w-14 h-14 rounded-2xl bg-card-hover border border-border flex items-center justify-center flex-shrink-0 overflow-hidden">
-                {s.image_url
-                  ? <img src={s.image_url} alt={s.title} className="w-full h-full object-cover" />
-                  : <Award size={24} className="text-primary-glow" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-display font-bold text-white truncate">{s.title}</div>
-                {s.description && (
-                  <p className="text-muted text-sm mt-1 line-clamp-2">{s.description}</p>
-                )}
-                {s.link_url && (
-                  <div className="flex items-center gap-1 text-primary-glow text-xs font-medium mt-2">
-                    Kunjungi <ExternalLink size={11} />
-                  </div>
-                )}
-              </div>
-            </CardTag>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function BannerCarousel({ banners, fallbackGames }) {
+  const trackRef = useRef(null);
+  const pausedRef = useRef(false);
+  const indexRef = useRef(0);
   const [index, setIndex] = useState(0);
-  const timerRef = useRef();
+  indexRef.current = index;
 
-  // Prioritaskan banner yang diatur admin; kalau kosong, pakai game trending sebagai default.
-  const usingBanners = banners && banners.length > 0;
-  const slides = usingBanners
-    ? banners
-    : (fallbackGames.length > 0 ? fallbackGames : [null]);
+  const goTo = useCallback((i) => {
+    const track = trackRef.current;
+    const el = track && track.children[i];
+    if (!el) return;
+    track.scrollTo({ left: el.offsetLeft - (track.clientWidth - el.clientWidth) / 2, behavior: 'smooth' });
+  }, []);
 
+  // Slide mana yang sedang di tengah
   useEffect(() => {
-    setIndex(0);
-  }, [banners, fallbackGames]);
-
-  useEffect(() => {
-    timerRef.current = setInterval(() => {
-      setIndex(i => (i + 1) % slides.length);
-    }, 5000);
-    return () => clearInterval(timerRef.current);
+    const track = trackRef.current;
+    if (!track) return undefined;
+    let raf;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const center = track.scrollLeft + track.clientWidth / 2;
+        let best = 0, bestD = Infinity;
+        Array.from(track.children).forEach((el, i) => {
+          const d = Math.abs(el.offsetLeft + el.clientWidth / 2 - center);
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        setIndex(best);
+      });
+    };
+    track.addEventListener('scroll', onScroll, { passive: true });
+    return () => { track.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); };
   }, [slides.length]);
 
-  function go(delta) {
-    clearInterval(timerRef.current);
-    setIndex(i => (i + delta + slides.length) % slides.length);
-  }
+  // Maju otomatis (dimatikan kalau pengguna minta gerak dikurangi)
+  useEffect(() => {
+    if (slides.length < 2) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const t = setInterval(() => {
+      if (pausedRef.current) return;
+      goTo((indexRef.current + 1) % slides.length);
+    }, 5000);
+    return () => clearInterval(t);
+  }, [slides.length, goTo]);
 
-  const current = slides[index];
+  const count = slides.length || 1;
 
   return (
-    <div className="relative max-w-2xl mx-auto">
-      <div className="relative aspect-video rounded-2xl overflow-hidden border border-border">
-        {current ? (
-          usingBanners ? (
-            <div className="w-full h-full relative bg-card">
-              <img src={current.image_url} alt={current.title || 'Banner'} className="w-full h-full object-cover" />
-              {(current.title || current.subtitle) && (
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              )}
-              {(current.title || current.subtitle || current.link_url) && (
-                <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                  <div>
-                    {current.title && <div className="text-white font-display font-bold text-lg drop-shadow">{current.title}</div>}
-                    {current.subtitle && <div className="text-white/70 text-xs">{current.subtitle}</div>}
-                  </div>
-                  {current.link_url && (
-                    <Link href={current.link_url} className="btn-primary text-xs px-4 py-2 flex-shrink-0">
-                      {current.button_label || 'MULAI'}
-                    </Link>
-                  )}
-                </div>
-              )}
+    <div
+      className="relative"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Promo dan game pilihan"
+      onPointerEnter={() => { pausedRef.current = true; }}
+      onPointerLeave={() => { pausedRef.current = false; }}
+      onFocus={() => { pausedRef.current = true; }}
+      onBlur={() => { pausedRef.current = false; }}
+    >
+      <div
+        ref={trackRef}
+        className="relative flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory zy-noscroll px-[6%] lg:px-[calc(50%-440px)] py-1"
+      >
+        {slides.length === 0 ? (
+          <div className="snap-center shrink-0 w-[88%] lg:w-[880px] aspect-[16/9] sm:aspect-[2/1] lg:aspect-[2.6/1] rounded-3xl overflow-hidden border border-white/10 relative bg-gradient-to-br from-[#2a1450] via-[#170d2e] to-[#0b0816] flex items-center">
+            <Zap aria-hidden size={220} className="absolute -right-6 -bottom-10 text-primary-glow/15" fill="currentColor" />
+            <div className="relative px-6 sm:px-10 max-w-md">
+              <div className="font-display font-extrabold text-2xl sm:text-4xl leading-tight">Pilih game, bayar, diamond langsung masuk.</div>
             </div>
-          ) : (
-            <div className="w-full h-full relative" style={{ background: gameGradient(current.id) }}>
-              {current.image_url && (
-                <img src={current.image_url} alt={current.name} className="w-full h-full object-cover" />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-              <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                <div>
-                  <div className="text-white font-display font-bold text-lg drop-shadow">{current.name}</div>
-                  <div className="text-white/70 text-xs">{current.publisher}</div>
-                </div>
-                <Link href={`/topup/${current.id}`} className="btn-primary text-xs px-4 py-2 flex-shrink-0">
-                  MULAI
-                </Link>
-              </div>
-            </div>
-          )
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-card text-muted text-sm">
-            Belum ada banner
           </div>
-        )}
+        ) : slides.map((s, i) => (
+          <article
+            key={s.id}
+            aria-roledescription="slide"
+            aria-label={`${i + 1} dari ${count}`}
+            className={`snap-center shrink-0 w-[88%] lg:w-[880px] aspect-[16/9] sm:aspect-[2/1] lg:aspect-[2.6/1] rounded-3xl overflow-hidden border border-white/10 relative bg-[#120e1f] transition-opacity duration-300 ${i === index ? 'opacity-100' : 'opacity-55'}`}
+          >
+            {s.kind === 'banner' ? <BannerSlide b={s.b} priority={i === 0} /> : <GameSlide g={s.g} />}
+          </article>
+        ))}
       </div>
 
       {slides.length > 1 && (
         <>
-          <button onClick={() => go(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white transition-colors">
-            <ChevronLeft size={18} />
+          <button onClick={() => goTo((index - 1 + count) % count)} aria-label="Slide sebelumnya" className="hidden lg:flex absolute left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 border border-white/10 items-center justify-center">
+            <ChevronLeft size={20} />
           </button>
-          <button onClick={() => go(1)} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white transition-colors">
-            <ChevronRight size={18} />
+          <button onClick={() => goTo((index + 1) % count)} aria-label="Slide berikutnya" className="hidden lg:flex absolute right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/50 hover:bg-black/70 border border-white/10 items-center justify-center">
+            <ChevronRight size={20} />
           </button>
-          <div className="flex items-center justify-center gap-1.5 mt-3">
-            {slides.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => { clearInterval(timerRef.current); setIndex(i); }}
-                className={`rounded-full transition-all ${i === index ? 'w-5 h-1.5 bg-primary' : 'w-1.5 h-1.5 bg-border'}`}
-              />
+          <div className="flex items-center justify-center gap-1.5 mt-4">
+            {slides.map((s, i) => (
+              <button key={s.id} onClick={() => goTo(i)} aria-label={`Ke slide ${i + 1}`} aria-current={i === index} className={`rounded-full transition-all h-1.5 ${i === index ? 'w-6 bg-primary-glow' : 'w-1.5 bg-white/25 hover:bg-white/40'}`} />
             ))}
           </div>
         </>
@@ -627,6 +508,48 @@ function BannerCarousel({ banners, fallbackGames }) {
   );
 }
 
+function BannerSlide({ b, priority }) {
+  const hasText = b.title || b.subtitle || b.link_url;
+  return (
+    <>
+      <img src={b.image_url} alt={b.title || 'Promo'} loading={priority ? 'eager' : 'lazy'} draggable={false} className="absolute inset-0 w-full h-full object-cover" />
+      {hasText && <div className="absolute inset-0 bg-gradient-to-t from-[#08060f]/85 via-[#08060f]/10 to-transparent" />}
+      {hasText && (
+        <div className="absolute left-4 right-4 sm:left-8 sm:right-8 bottom-4 sm:bottom-7 flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            {b.title && <div className="font-display font-extrabold text-lg sm:text-3xl leading-tight drop-shadow">{b.title}</div>}
+            {b.subtitle && <div className="text-white/75 text-xs sm:text-sm mt-1 line-clamp-2">{b.subtitle}</div>}
+          </div>
+          {b.link_url && (
+            <Link href={b.link_url} className="flex-shrink-0 bg-primary hover:bg-primary-light text-white text-xs sm:text-sm font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow-glow transition-colors">
+              {b.button_label || 'Top up sekarang'}
+            </Link>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function GameSlide({ g }) {
+  return (
+    <div className="absolute inset-0" style={{ background: gameGradient(g.id) }}>
+      {g.image_url && <img src={g.image_url} alt={g.name} draggable={false} className="absolute inset-0 w-full h-full object-cover" />}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#08060f]/85 via-transparent to-transparent" />
+      <div className="absolute left-4 right-4 sm:left-8 sm:right-8 bottom-4 sm:bottom-7 flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-display font-extrabold text-lg sm:text-3xl leading-tight drop-shadow truncate">{g.name}</div>
+          <div className="text-white/75 text-xs sm:text-sm mt-1">{g.publisher}</div>
+        </div>
+        <Link href={`/topup/${g.id}`} className="flex-shrink-0 bg-primary hover:bg-primary-light text-white text-xs sm:text-sm font-bold px-4 sm:px-6 py-2.5 rounded-xl shadow-glow transition-colors">
+          Top up sekarang
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/* ───────── ZySale ───────── */
 function FlashSaleCard({ sale }) {
   const [timeLeft, setTimeLeft] = useState('');
 
@@ -648,32 +571,90 @@ function FlashSaleCard({ sale }) {
   const discount = p.original_price > sale.sale_price
     ? Math.round((1 - sale.sale_price / p.original_price) * 100)
     : Math.round((1 - sale.sale_price / p.price) * 100);
-
   const href = p.game_id ? `/topup/${p.game_id}?product=${p.id}` : '/produk-lainnya';
 
   return (
-    <Link href={href} className="card-hover rounded-xl overflow-hidden relative flex items-center gap-2.5 p-2">
+    <Link href={href} className="relative flex items-center gap-3 p-3 rounded-2xl bg-white/[0.035] border border-[#f5e663]/25 hover:border-[#f5e663]/60 transition-colors">
       {discount > 0 && (
-        <div className="absolute top-1 left-1 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full z-10">
-          -{discount}%
-        </div>
+        <span className="absolute -top-2 left-3 bg-[#f5e663] text-[#2a2200] text-[10px] font-extrabold px-2 py-0.5 rounded-full">-{discount}%</span>
       )}
-      <div className="w-14 h-14 flex-shrink-0 bg-card-hover rounded-lg flex items-center justify-center overflow-hidden">
-        {sale.image_url
-          ? <img src={sale.image_url} alt={p.name} className="w-full h-full object-cover" />
-          : <ImageIcon size={18} className="text-muted" />}
+      <div className="w-14 h-14 flex-shrink-0 bg-white/[0.05] rounded-xl flex items-center justify-center overflow-hidden">
+        {sale.image_url ? <img src={sale.image_url} alt={p.name} loading="lazy" className="w-full h-full object-cover" /> : <ImageIcon size={18} className="text-white/30" />}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="text-xs font-medium truncate">{p.name}</div>
-        <div className="flex items-center gap-1.5">
-          <span className="text-primary-glow text-xs font-bold">Rp {sale.sale_price.toLocaleString('id-ID')}</span>
-          <span className="text-muted/60 text-[10px] line-through">Rp {p.price.toLocaleString('id-ID')}</span>
+        <div className="text-sm font-medium truncate">{p.name}</div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-[#f5e663] text-sm font-bold">Rp {sale.sale_price.toLocaleString('id-ID')}</span>
+          <span className="text-white/35 text-[11px] line-through">Rp {p.price.toLocaleString('id-ID')}</span>
         </div>
-        <div className="flex items-center gap-1 text-[10px] text-amber-400 font-mono">
-          <Clock size={9} /> {timeLeft}
-        </div>
+        <div className="flex items-center gap-1 text-[11px] text-white/55 font-mono mt-0.5"><Clock size={10} /> {timeLeft}</div>
       </div>
     </Link>
+  );
+}
+
+/* ───────── Ulasan ───────── */
+function ReviewsSection({ reviews }) {
+  const scrollRef = useRef(null);
+  if (!reviews || reviews.length === 0) return null;
+  const scrollByCard = (dir) => scrollRef.current?.scrollBy({ left: dir * 280, behavior: 'smooth' });
+
+  return (
+    <section className="mt-16" aria-labelledby="h-reviews">
+      <div className="flex items-center justify-between mb-4">
+        <h2 id="h-reviews" className="font-display font-bold text-xl sm:text-2xl">Kata mereka</h2>
+        <div className="hidden sm:flex gap-1.5">
+          <button onClick={() => scrollByCard(-1)} aria-label="Ulasan sebelumnya" className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-white/60 hover:text-white"><ChevronLeft size={16} /></button>
+          <button onClick={() => scrollByCard(1)} aria-label="Ulasan berikutnya" className="w-9 h-9 rounded-full bg-white/[0.05] border border-white/10 flex items-center justify-center text-white/60 hover:text-white"><ChevronRight size={16} /></button>
+        </div>
+      </div>
+      <div ref={scrollRef} className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory zy-noscroll">
+        {reviews.map((r) => (
+          <div key={r.id} className="snap-start flex-shrink-0 w-64 rounded-2xl p-4 relative overflow-hidden bg-gradient-to-br from-primary/15 to-transparent border border-primary/25">
+            <Quote size={40} className="absolute -top-2 -right-2 text-primary/10" fill="currentColor" />
+            <div className="flex items-center gap-1 mb-2 relative">
+              {[...Array(5)].map((_, i) => <Star key={i} size={12} className={i < r.rating ? 'text-amber-400' : 'text-white/15'} fill="currentColor" />)}
+            </div>
+            <p className="text-sm text-white/85 leading-relaxed mb-4 relative line-clamp-4">“{r.comment}”</p>
+            <div className="flex items-center gap-2 relative">
+              <div className="w-8 h-8 rounded-full bg-primary/30 flex items-center justify-center text-primary-glow font-bold text-xs flex-shrink-0">{r.reviewer_name.charAt(0).toUpperCase()}</div>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold truncate">{r.reviewer_name}</div>
+                {r.games?.name && <div className="text-[11px] text-white/40 truncate">{r.games.name}</div>}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ───────── Sponsor ───────── */
+function SponsorSection({ sponsors }) {
+  if (!sponsors || sponsors.length === 0) return null;
+  return (
+    <section className="max-w-6xl mx-auto px-4 mt-16" aria-labelledby="h-sponsor">
+      <h2 id="h-sponsor" className="font-display font-bold text-xl sm:text-2xl mb-4">Didukung oleh</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {sponsors.map((s) => {
+          const Tag = s.link_url ? 'a' : 'div';
+          const props = s.link_url ? { href: s.link_url, target: '_blank', rel: 'noopener noreferrer' } : {};
+          return (
+            <Tag key={s.id} {...props} className={`rounded-2xl bg-white/[0.035] border border-white/10 p-5 flex items-start gap-4 transition-colors ${s.link_url ? 'hover:border-primary-glow/50' : ''}`}>
+              <div className="w-14 h-14 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                {s.image_url ? <img src={s.image_url} alt={s.title} loading="lazy" className="w-full h-full object-cover" /> : <Award size={24} className="text-primary-glow" />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="font-display font-bold truncate">{s.title}</div>
+                {s.description && <p className="text-white/50 text-sm mt-1 line-clamp-2">{s.description}</p>}
+                {s.link_url && <div className="flex items-center gap-1 text-primary-glow text-xs font-medium mt-2">Kunjungi <ExternalLink size={11} /></div>}
+              </div>
+            </Tag>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
