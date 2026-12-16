@@ -2,7 +2,8 @@
 // Navbar melayang (bentuk pil) khusus beranda. Navbar lama tetap dipakai di halaman lain.
 import Link from 'next/link';
 import { useState, useEffect } from 'react';
-import { Zap, Menu, X, Package, Home, History, LogIn, User, Store } from 'lucide-react';
+import { Menu, X, Package, Home, History, LogIn, User, Store } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 import NotificationBell from './NotificationBell';
 import MaintenanceWatcher from './MaintenanceWatcher';
 
@@ -16,7 +17,7 @@ const LINKS = [
 export default function HomeNav() {
   const [open, setOpen] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
-  const name = process.env.NEXT_PUBLIC_SITE_NAME || 'Zyfay';
+  const name = process.env.NEXT_PUBLIC_SITE_NAME || 'Zyfay Official';
 
   useEffect(() => {
     fetch('/api/auth/me', { credentials: 'include' })
@@ -37,13 +38,8 @@ export default function HomeNav() {
         >
           <div className="h-12 sm:h-14 px-3 sm:px-4 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-glow">
-              <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-primary-glow to-primary flex items-center justify-center shadow-glow-sm flex-shrink-0">
-                <Zap size={15} className="text-white" fill="white" />
-              </span>
-              <span className="font-display text-[15px] sm:text-xl font-bold sm:font-extrabold tracking-tight text-white whitespace-nowrap">
-                <span className="sm:hidden">{name.split(' ')[0]}</span>
-                <span className="hidden sm:inline">{name}</span>
-              </span>
+              <BrandLogo className="w-7 h-7 sm:w-8 sm:h-8" />
+              <span className="font-display text-[13px] sm:text-xl font-bold sm:font-extrabold tracking-tight text-white whitespace-nowrap">{name}</span>
             </Link>
 
             <div className="hidden md:flex items-center gap-1">
