@@ -9,6 +9,7 @@ import {
   BadgeDollarSign, Star, Ticket, Gamepad2, Clock, PackageSearch, ImageIcon, Award, ExternalLink, Quote, Trash2,
 } from 'lucide-react';
 import HomeNav from '../components/HomeNav';
+import BrandLogo from '../components/BrandLogo';
 import LiveChat from '../components/LiveChat';
 import { supabase } from '../lib/supabase';
 
@@ -44,7 +45,7 @@ export default function Home() {
   const [tab, setTab] = useState('all');
   const [visible, setVisible] = useState(PAGE_STEP);
   const [loading, setLoading] = useState(true);
-  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'Zyfay';
+  const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'Zyfay Official';
 
   useEffect(() => {
     fetchGames();
@@ -132,7 +133,10 @@ export default function Home() {
               <div className="relative mt-5 sm:mt-7 max-w-2xl mx-auto">
                 <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
                 <input
-                  type="search"
+                  type="text"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  autoComplete="off"
                   aria-label="Cari game atau voucher"
                   placeholder="Cari game atau voucher…"
                   value={search}
@@ -203,19 +207,8 @@ export default function Home() {
 
             {/* ───────── Katalog ───────── */}
             <section id="katalog" className="mt-10 sm:mt-16 scroll-mt-24" aria-labelledby="h-catalog">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-4">
+              <div className="mb-4">
                 <h2 id="h-catalog" className="font-display font-bold text-lg sm:text-2xl">Katalog game</h2>
-                <div className="relative sm:w-72">
-                  <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
-                  <input
-                    type="search"
-                    aria-label="Cari di katalog"
-                    placeholder="Cari di katalog…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full h-11 rounded-xl bg-white/[0.04] border border-white/10 pl-10 pr-3 text-sm placeholder-white/35 outline-none focus:border-primary-glow"
-                  />
-                </div>
               </div>
 
               <div className="flex gap-2 overflow-x-auto zy-noscroll pb-3 mb-2" role="tablist" aria-label="Kategori game">
@@ -343,9 +336,7 @@ export default function Home() {
           <footer className="border-t border-white/10 mt-10 sm:mt-16 py-8 sm:py-10">
             <div className="max-w-6xl mx-auto px-4 text-center">
               <div className="flex items-center gap-2.5 justify-center mb-2">
-                <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-glow to-primary flex items-center justify-center">
-                  <Zap size={16} className="text-white" fill="white" />
-                </span>
+                <BrandLogo className="w-8 h-8" />
                 <span className="font-display text-xl font-extrabold">{siteName}</span>
               </div>
               <p className="text-white/45 text-sm">Top up game terpercaya, harga terbaik, transaksi aman.</p>
