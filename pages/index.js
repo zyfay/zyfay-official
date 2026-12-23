@@ -340,11 +340,13 @@ export default function Home() {
                 <span className="font-display text-xl font-extrabold">{siteName}</span>
               </div>
               <p className="text-white/45 text-sm">Top up game terpercaya, harga terbaik, transaksi aman.</p>
-              <div className="flex justify-center gap-5 mt-4 text-white/50 text-sm flex-wrap">
-                <a href="#" className="hover:text-white transition-colors">Tentang kami</a>
-                <a href="#" className="hover:text-white transition-colors">Kebijakan privasi</a>
+              <div className="flex justify-center gap-x-5 gap-y-2 mt-4 text-white/50 text-sm flex-wrap">
+                <Link href="/syarat-ketentuan" className="hover:text-white transition-colors">Syarat &amp; Ketentuan</Link>
+                <Link href="/kebijakan-privasi" className="hover:text-white transition-colors">Kebijakan Privasi</Link>
+                <Link href="/kebijakan-refund" className="hover:text-white transition-colors">Refund &amp; Komplain</Link>
                 <Link href="/cek-pesanan" className="hover:text-white transition-colors">Cek pesanan</Link>
               </div>
+              <p className="text-white/35 text-xs mt-3">Pembayaran diproses oleh Fintar.</p>
               <p className="text-white/25 text-xs mt-5">© {new Date().getFullYear()} {siteName}. All Rights Reserved.</p>
             </div>
           </footer>
