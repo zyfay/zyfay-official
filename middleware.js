@@ -6,9 +6,11 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 // Halaman/route yang TIDAK ikut digate, supaya admin tetap bisa login &
 // toggle maintenance off, dan API (termasuk webhook Midtrans) tetap jalan.
+// Halaman kebijakan (syarat, privasi, refund) juga harus selalu bisa dibuka publik, termasuk
+// oleh penyedia pembayaran yang memeriksanya, walau situs sedang maintenance.
 export const config = {
   matcher: [
-    '/((?!api|admin|maintenance|_next/static|_next/image|favicon.ico|images|fonts).*)',
+    '/((?!api|admin|maintenance|syarat-ketentuan|kebijakan-privasi|kebijakan-refund|_next/static|_next/image|favicon.ico|zyfay-logo.png|images|fonts).*)',
   ],
 };
 
