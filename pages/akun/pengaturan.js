@@ -5,7 +5,7 @@ import Link from 'next/link';
 import toast from 'react-hot-toast';
 import {
   ChevronRight, ChevronDown, ChevronLeft, X, Check, Copy, Pencil, Wallet, BadgeCheck, User, Mail,
-  Smartphone, Shield, Fingerprint, MonitorSmartphone, Bell, Globe, LogOut, Code2, Gift,
+  Smartphone, Shield, Fingerprint, MonitorSmartphone, Bell, Globe, LogOut, Code2, Gift, Eye, EyeOff,
 } from 'lucide-react';
 import AkunLayout, { useAkun } from '../../components/AkunLayout';
 import Avatar, { AVATAR_ICONS, AVATAR_COLORS } from '../../components/Avatar';
@@ -347,6 +347,7 @@ function Content() {
   const [modal, setModal] = useState(null); // 'avatar' | 'name' | 'email' | 'logout'
   const [open, setOpen] = useState(null);   // 'api' | 'referral'
   const [loggingOut, setLoggingOut] = useState(false);
+  const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
     if (router.query.open === 'api' || router.query.open === 'referral') setOpen(router.query.open);
@@ -371,7 +372,7 @@ function Content() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 pb-4 border-b border-border">
-        <Link href="/akun/saldo" aria-label="Kembali" className="-ml-1 p-1"><ChevronLeft size={22} /></Link>
+        <Link href="/" aria-label="Kembali" className="-ml-1 p-1"><ChevronLeft size={22} /></Link>
         <div className="flex-1 min-w-0">
           <h1 className="font-display text-xl font-bold">Akun Saya</h1>
           <p className="text-xs text-muted">Kelola data &amp; keamanan akunmu</p>
@@ -406,6 +407,19 @@ function Content() {
           <Wallet size={14} /> Deposit
         </Link>
       </div>
+
+      <section className={`${panelClass} p-4`}>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted">Saldo</span>
+          <button type="button" onClick={() => setHidden(!hidden)} aria-label="Tampilkan atau sembunyikan saldo" className="text-muted hover:text-white">
+            {hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+        <div className="flex items-end justify-between gap-3 mt-1">
+          <span className="text-2xl font-semibold tracking-tight">{hidden ? 'Rp ••••••' : rupiah(me.balance)}</span>
+          <Link href="/akun/riwayat" className="text-xs text-primary-glow whitespace-nowrap">Riwayat</Link>
+        </div>
+      </section>
 
       <section>
         <Heading>INFORMASI AKUN</Heading>
