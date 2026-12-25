@@ -13,7 +13,7 @@ export default async function handler(req, res) {
       const q = String(req.query.q || '').trim();
       let query = supabaseAdmin
         .from('customers')
-        .select('id, name, email, phone, balance, referral_code, pin_hash, is_verified, created_at')
+        .select('id, name, email, phone, balance, referral_code, pin_hash, is_verified, is_banned, ban_reason, created_at')
         .eq('is_verified', true)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -41,6 +41,21 @@ export default async function handler(req, res) {
           .update({ pin_hash: null, updated_at: new Date().toISOString() })
           .eq('id', id);
         if (error) return res.status(500).json({ success: false, message: error.message });
+        return res.json({ success: true });
+      }
+
+      if (action === 'ban' || action === 'unban') {
+        const banned = action === 'ban';
+        const reason = banned ? String(req.body.reason || '').trim().slice(0, 200) || null : null;
+        const { error } = await supabaseAdmin
+          .from('customers')
+          .update({ is_banned: banned, ban_reason: reason, updated_at: new Date().toISOString() })
+          .eq('id', id);
+        if (error) return res.status(500).json({ success: false, message: error.message });
+
+        // API key milik user ikut dimatikan / dinyalakan lagi
+        const { error: keyError } = await supabaseAdmin.from('api_keys').update({ is_active: !banned }).eq('customer_id', id);
+        if (keyError) return res.status(500).json({ success: false, message: `Status ban tersimpan, tapi API key gagal diubah: ${keyError.message}` });
         return res.json({ success: true });
       }
 
