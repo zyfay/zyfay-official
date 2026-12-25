@@ -2,6 +2,7 @@
 import { supabaseAdmin } from '../../../lib/supabase';
 import { createAndSendOtp, normalizePhone } from '../../../lib/otp';
 import bcrypt from 'bcryptjs';
+import { isBanned, BANNED_MSG } from '../../../lib/ban';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -27,6 +28,8 @@ export default async function handler(req, res) {
 
   const validPassword = await bcrypt.compare(password, customer.password_hash);
   if (!validPassword) return res.status(400).json({ success: false, message: invalidMsg });
+
+  if (await isBanned(customer.id)) return res.status(403).json({ success: false, message: BANNED_MSG });
 
   try {
     await createAndSendOtp(normalizedPhone, 'login', { customerId: customer.id });
