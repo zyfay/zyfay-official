@@ -5,21 +5,13 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ChevronLeft } from 'lucide-react';
 import Navbar from './Navbar';
-import Avatar from './Avatar';
 import toast from 'react-hot-toast';
 import { getHistory } from '../lib/orderHistory';
 
 const AkunContext = createContext(null);
 export const useAkun = () => useContext(AkunContext);
-
-const TABS = [
-  { href: '/akun/saldo',      label: 'Beranda' },
-  { href: '/akun/deposit',    label: 'Deposit' },
-  { href: '/akun/riwayat',    label: 'Riwayat' },
-  { href: '/akun/pengaturan', label: 'Pengaturan' },
-];
 
 const CLAIMED_KEY = 'zyfay_claimed_orders';
 
@@ -83,33 +75,12 @@ export default function AkunLayout({ title, children, bare = false }) {
       <Head><title>{title ? `${title} | Zyfay Official` : 'Akun | Zyfay Official'}</title></Head>
       <Navbar />
       <div className="max-w-lg mx-auto px-4 pt-5 pb-16">
-        {/* bare: halaman punya kepala sendiri, jadi profil ringkas & tab disembunyikan */}
+        {/* Halaman selain "Akun Saya" cukup punya tombol kembali + judul */}
         {!bare && (
-          <>
-        <div className="flex items-center gap-2.5 mb-4">
-          <Avatar value={me.avatar} size={32} />
-          <div className="min-w-0 leading-tight">
-            <div className="text-sm font-medium truncate">{me.name}</div>
-            <div className="text-xs text-muted truncate">{me.email}</div>
+          <div className="flex items-center gap-3 pb-4 mb-5 border-b border-border">
+            <Link href="/akun/pengaturan" aria-label="Kembali" className="-ml-1 p-1"><ChevronLeft size={22} /></Link>
+            <h1 className="font-display text-xl font-bold">{title}</h1>
           </div>
-        </div>
-
-        <nav className="flex gap-5 border-b border-border mb-5 overflow-x-auto">
-          {TABS.map(({ href, label }) => {
-            const active = router.pathname === href;
-            return (
-              <Link
-                key={href} href={href}
-                className={`pb-2.5 -mb-px text-[13px] whitespace-nowrap border-b-2 transition-colors ${
-                  active ? 'border-primary text-white font-medium' : 'border-transparent text-muted hover:text-white'
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-          </>
         )}
 
         {children}
