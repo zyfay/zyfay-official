@@ -1,12 +1,16 @@
 // pages/akun/pengaturan.js — pengaturan akun
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
+import Link from 'next/link';
 import toast from 'react-hot-toast';
-import { ChevronRight, ChevronDown, X, Check, Copy } from 'lucide-react';
+import {
+  ChevronRight, ChevronDown, ChevronLeft, X, Check, Copy, Pencil, Wallet, BadgeCheck, User, Mail,
+  Smartphone, Shield, Fingerprint, MonitorSmartphone, Bell, Globe, LogOut, Code2, Gift,
+} from 'lucide-react';
 import AkunLayout, { useAkun } from '../../components/AkunLayout';
 import Avatar, { AVATAR_ICONS, AVATAR_COLORS } from '../../components/Avatar';
 import ConfirmModal from '../../components/ConfirmModal';
-import { Btn, inputClass, panelClass } from '../../components/akunUi';
+import { Btn, inputClass, panelClass, btnClass } from '../../components/akunUi';
 import { AVATAR_ICON_KEYS, AVATAR_COLOR_KEYS, rupiah } from '../../lib/akunConfig';
 
 function copy(text, msg = 'Disalin') {
@@ -295,28 +299,45 @@ function ReferralPanel() {
   );
 }
 
-// ---- Baris daftar ----
-function Row({ label, value, onClick, danger = false }) {
+const soon = () => toast('Fitur ini segera hadir', { icon: '⏳' });
+
+function Heading({ children }) {
+  return <h2 className="text-xs font-medium tracking-widest text-muted mb-2">{children}</h2>;
+}
+
+function SoonTag() {
+  return <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-primary/20 text-primary-glow whitespace-nowrap">Coming soon</span>;
+}
+
+// ---- Baris menu: ikon, judul, keterangan, dan isi kanan ----
+function Item({ icon: Icon, title, sub, right, onClick, href, open }) {
+  const Tag = href ? Link : 'button';
   return (
-    <button onClick={onClick} className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-card-hover transition-colors text-left">
-      <span className={`text-sm ${danger ? 'text-red-400' : ''}`}>{label}</span>
-      <span className="flex items-center gap-1.5 min-w-0">
-        {value && <span className="text-xs text-muted truncate">{value}</span>}
-        {!danger && <ChevronRight size={14} className="text-muted flex-shrink-0" />}
+    <Tag {...(href ? { href } : { type: 'button', onClick, 'aria-expanded': open })}
+      className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-card-hover transition-colors">
+      <Icon size={20} className="text-primary-glow flex-shrink-0" />
+      <span className="flex-1 min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        {sub && <span className="block text-xs text-muted truncate">{sub}</span>}
       </span>
-    </button>
+      {right ?? <ChevronRight size={16} className="text-muted flex-shrink-0" />}
+    </Tag>
   );
 }
 
-function Section({ title, open, onToggle, children }) {
+// ---- Kartu informasi akun ----
+function Field({ icon: Icon, label, value, onClick, action }) {
   return (
-    <div>
-      <button onClick={onToggle} className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-card-hover transition-colors text-left">
-        <span className="text-sm">{title}</span>
-        <ChevronDown size={14} className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && <div className="px-4 pb-4">{children}</div>}
-    </div>
+    <button type="button" onClick={onClick} className={`${panelClass} w-full flex items-center gap-3 p-2.5 pr-4 text-left hover:bg-card-hover transition-colors`}>
+      <span className="w-10 h-10 rounded-lg bg-primary/15 flex items-center justify-center flex-shrink-0">
+        <Icon size={18} className="text-primary-glow" />
+      </span>
+      <span className="flex-1 min-w-0">
+        <span className="block text-[11px] text-muted">{label}</span>
+        <span className="block text-sm truncate">{value || '-'}</span>
+      </span>
+      {action}
+    </button>
   );
 }
 
@@ -343,33 +364,97 @@ function Content() {
     }
   }
 
+  const userId = me.id ? `ZYF-${String(me.id).replace(/-/g, '').slice(0, 6).toUpperCase()}` : null;
+  const toggle = (k) => setOpen(open === k ? null : k);
+  const chevron = (k) => <ChevronDown size={16} className={`text-muted flex-shrink-0 transition-transform ${open === k ? 'rotate-180' : ''}`} />;
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <Avatar value={me.avatar} size={44} />
-        <div className="min-w-0 flex-1 leading-snug">
-          <div className="text-sm font-medium truncate">{me.name}</div>
-          <div className="text-xs text-muted truncate">{me.phone}</div>
+    <div className="space-y-6">
+      <div className="flex items-center gap-3 pb-4 border-b border-border">
+        <Link href="/akun/saldo" aria-label="Kembali" className="-ml-1 p-1"><ChevronLeft size={22} /></Link>
+        <div className="flex-1 min-w-0">
+          <h1 className="font-display text-xl font-bold">Akun Saya</h1>
+          <p className="text-xs text-muted">Kelola data &amp; keamanan akunmu</p>
         </div>
-        <Btn variant="secondary" size="sm" onClick={() => setModal('avatar')}>Ubah profil</Btn>
+        <span className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-border bg-card">
+          <span className="w-2 h-2 rounded-full bg-primary-glow" /> Aktif
+        </span>
       </div>
 
-      <div className={`${panelClass} divide-y divide-border/60 overflow-hidden`}>
-        <Row label="Nama" value={me.name} onClick={() => setModal('name')} />
-        <Row label="Email" value={me.email} onClick={() => setModal('email')} />
+      <div className="flex items-center gap-3">
+        <div className="relative flex-shrink-0">
+          <Avatar value={me.avatar} size={68} className="!rounded-full" />
+          <button type="button" onClick={() => setModal('avatar')} aria-label="Ubah foto profil"
+            className="absolute -bottom-1 -right-1 w-7 h-7 rounded-lg bg-primary border-2 border-bg flex items-center justify-center">
+            <Pencil size={13} />
+          </button>
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="text-lg font-bold truncate">{me.name}</span>
+            <BadgeCheck size={18} className="text-primary-glow flex-shrink-0" />
+          </div>
+          <div className="text-xs text-muted truncate">{me.email}</div>
+          {userId && (
+            <button type="button" onClick={() => copy(userId, 'ID disalin')}
+              className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-muted border border-border bg-card rounded-md px-2 py-0.5">
+              <Copy size={11} /> ID #{userId}
+            </button>
+          )}
+        </div>
+        <Link href="/akun/deposit" className={btnClass('secondary', 'sm', '!border-primary text-primary-glow flex-shrink-0')}>
+          <Wallet size={14} /> Deposit
+        </Link>
       </div>
 
-      <div className={`${panelClass} divide-y divide-border/60 overflow-hidden`}>
-        <Section title="API Zyfay" open={open === 'api'} onToggle={() => setOpen(open === 'api' ? null : 'api')}>
-          <ApiPanel />
-        </Section>
-        <Section title="Referral" open={open === 'referral'} onToggle={() => setOpen(open === 'referral' ? null : 'referral')}>
-          <ReferralPanel />
-        </Section>
-      </div>
+      <section>
+        <Heading>INFORMASI AKUN</Heading>
+        <div className="space-y-2">
+          <Field icon={User} label="Nama Pengguna" value={me.name} onClick={() => setModal('name')} action={<Pencil size={16} className="text-muted" />} />
+          <Field icon={Mail} label="Alamat Email" value={me.email} onClick={() => setModal('email')} action={<span className="text-sm font-medium text-primary-glow">Ubah</span>} />
+          <Field icon={Smartphone} label="Nomor WhatsApp" value={me.phone} onClick={soon} action={<SoonTag />} />
+        </div>
+      </section>
 
-      <div className={`${panelClass} overflow-hidden`}>
-        <Row label="Keluar" danger onClick={() => setModal('logout')} />
+      <section>
+        <Heading>KEAMANAN</Heading>
+        <div className={`${panelClass} divide-y divide-border overflow-hidden`}>
+          <Item icon={Shield} title="Kata Sandi" sub="Ganti lewat kode OTP" href="/akun/lupa-password" />
+          <Item icon={Fingerprint} title="Verifikasi Dua Langkah" sub="Lapisan keamanan ekstra" right={<SoonTag />} onClick={soon} />
+          <Item icon={MonitorSmartphone} title="Perangkat Masuk" sub="Lihat perangkat yang aktif" right={<SoonTag />} onClick={soon} />
+        </div>
+      </section>
+
+      <section>
+        <Heading>PREFERENSI</Heading>
+        <div className={`${panelClass} divide-y divide-border overflow-hidden`}>
+          <Item icon={Bell} title="Notifikasi" sub="Info deposit & status pesanan" right={<SoonTag />} onClick={soon} />
+          <Item icon={Globe} title="Bahasa" sub="Bahasa Indonesia" right={<SoonTag />} onClick={soon} />
+        </div>
+      </section>
+
+      <section>
+        <Heading>LAINNYA</Heading>
+        <div className={`${panelClass} divide-y divide-border overflow-hidden`}>
+          <div>
+            <Item icon={Code2} title="API Zyfay" sub="Kelola API key" right={chevron('api')} onClick={() => toggle('api')} open={open === 'api'} />
+            {open === 'api' && <div className="px-4 pb-4"><ApiPanel /></div>}
+          </div>
+          <div>
+            <Item icon={Gift} title="Referral" sub="Ajak teman, dapat bonus saldo" right={chevron('referral')} onClick={() => toggle('referral')} open={open === 'referral'} />
+            {open === 'referral' && <div className="px-4 pb-4"><ReferralPanel /></div>}
+          </div>
+        </div>
+      </section>
+
+      <button type="button" onClick={() => setModal('logout')}
+        className="w-full h-12 rounded-xl bg-gradient-to-r from-primary to-primary-dark font-medium flex items-center justify-center gap-2">
+        <LogOut size={18} /> Keluar dari Akun
+      </button>
+
+      <div className="text-center text-xs text-muted space-y-1">
+        <p>Zyfay Official v2.0.0</p>
+        <p>© {new Date().getFullYear()} Zyfay Official. Semua hak dilindungi.</p>
       </div>
 
       {modal === 'avatar' && <AvatarModal current={me.avatar} onClose={() => setModal(null)} onSaved={me.refresh} />}
@@ -388,5 +473,5 @@ function Content() {
 }
 
 export default function PengaturanPage() {
-  return <AkunLayout title="Pengaturan"><Content /></AkunLayout>;
+  return <AkunLayout title="Akun Saya" bare><Content /></AkunLayout>;
 }
