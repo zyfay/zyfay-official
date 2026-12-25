@@ -1,6 +1,7 @@
 // pages/api/app/orders/create.js  (GANTI file yang lama dengan ini)
 // Sama seperti sebelumnya, ditambah: voucher_code (diskon dihitung server), customer_phone,
 // game_nickname, dan pesanan ikut tercatat di akun kalau header Authorization: Bearer <token> dikirim.
+import { isEmailBanned, BANNED_MSG } from '../../../../lib/ban';
 import { supabaseAdmin } from '../../../../lib/supabase';
 import { pakasir } from '../../../../lib/pakasir';
 import { verifyApiKey } from '../../../../lib/apiAuth';
@@ -26,6 +27,8 @@ export default async function handler(req, res) {
   const method = payment_method || 'qris';
 
   try {
+    if (await isEmailBanned(user_email)) return res.status(403).json({ success: false, message: BANNED_MSG });
+
     const { data: existing } = await supabaseAdmin
       .from('orders')
       .select('*')
