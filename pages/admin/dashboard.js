@@ -4134,6 +4134,23 @@ function CustomersTab() {
     }
   }
 
+  async function handleBan(customer) {
+    let reason = '';
+    if (customer.is_banned) {
+      if (!confirm(`Buka blokir ${customer.name}?`)) return;
+    } else {
+      reason = prompt(`Ban ${customer.name}? Dia langsung keluar dan tidak bisa login.\nAlasan (opsional):`);
+      if (reason === null) return;
+    }
+    try {
+      await patch({ id: customer.id, action: customer.is_banned ? 'unban' : 'ban', reason });
+      toast.success(customer.is_banned ? 'Blokir dibuka' : 'User diban');
+    } catch (e) {
+      toast.error(e.message || 'Gagal mengubah status ban');
+    }
+    load();
+  }
+
   const totalBalance = customers.reduce((sum, c) => sum + (c.balance || 0), 0);
 
   return (
@@ -4173,6 +4190,7 @@ function CustomersTab() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="font-semibold truncate">{c.name}</div>
+                  {c.is_banned && <div className="text-xs text-red-400">Diban{c.ban_reason ? `: ${c.ban_reason}` : ''}</div>}
                   <div className="text-muted text-xs truncate">{c.email}</div>
                   <div className="text-muted text-xs">{c.phone} · daftar {new Date(c.created_at).toLocaleDateString('id-ID')}</div>
                 </div>
@@ -4196,6 +4214,9 @@ function CustomersTab() {
                     Reset PIN
                   </button>
                 )}
+                <button onClick={() => handleBan(c)} className={`btn-secondary text-xs px-3 py-1.5 ${c.is_banned ? 'text-emerald-400' : 'text-red-400'}`}>
+                  {c.is_banned ? 'Buka Blokir' : 'Ban User'}
+                </button>
               </div>
 
               {activeId === c.id && (
