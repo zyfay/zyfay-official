@@ -176,6 +176,62 @@ function EmailModal({ current, onClose, onSaved }) {
   );
 }
 
+// ---- Popup ganti kata sandi: OTP ke WhatsApp, tanpa pindah halaman ----
+function PasswordModal({ email, onClose }) {
+  const [step, setStep] = useState('send'); // 'send' | 'reset'
+  const [code, setCode] = useState('');
+  const [pass, setPass] = useState('');
+  const [pass2, setPass2] = useState('');
+  const [masked, setMasked] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function requestOtp(e) {
+    e?.preventDefault();
+    setBusy(true);
+    try {
+      const res = await api('/api/auth/forgot-password', 'POST', { email });
+      setMasked(res.maskedPhone || '');
+      setStep('reset');
+      toast.success('Kode OTP dikirim ke WhatsApp kamu');
+    } catch (err) { toast.error(err.message); }
+    setBusy(false);
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    if (pass.length < 6) return toast.error('Kata sandi minimal 6 karakter');
+    if (pass !== pass2) return toast.error('Konfirmasi kata sandi tidak cocok');
+    setBusy(true);
+    try {
+      await api('/api/auth/reset-password', 'POST', { email, code, newPassword: pass });
+      toast.success('Kata sandi berhasil diubah');
+      onClose();
+    } catch (err) { toast.error(err.message); }
+    setBusy(false);
+  }
+
+  return (
+    <Modal title="Ubah kata sandi" onClose={onClose}>
+      {step === 'send' ? (
+        <form onSubmit={requestOtp} className="space-y-2.5">
+          <p className="text-xs text-muted">Kode OTP dikirim ke WhatsApp yang terdaftar di akun ini.</p>
+          <Btn type="submit" loading={busy} className="w-full">Kirim kode OTP</Btn>
+        </form>
+      ) : (
+        <form onSubmit={save} className="space-y-2.5">
+          <p className="text-xs text-muted">Masukkan kode yang dikirim ke WhatsApp {masked}.</p>
+          <input inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+            className={`${inputClass} text-center tracking-[0.4em]`} placeholder="••••••" disabled={busy} autoFocus />
+          <input type="password" value={pass} onChange={(e) => setPass(e.target.value)} className={inputClass} placeholder="Kata sandi baru" disabled={busy} />
+          <input type="password" value={pass2} onChange={(e) => setPass2(e.target.value)} className={inputClass} placeholder="Ulangi kata sandi baru" disabled={busy} />
+          <Btn type="submit" loading={busy} disabled={code.length !== 6} className="w-full">Simpan</Btn>
+          <button type="button" onClick={requestOtp} disabled={busy} className="text-primary-glow text-xs w-full hover:underline">Kirim ulang kode</button>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
 // ---- Panel API Zyfay ----
 function ApiPanel() {
   const [info, setInfo] = useState(null);
@@ -433,7 +489,7 @@ function Content() {
       <section>
         <Heading>KEAMANAN</Heading>
         <div className={`${panelClass} divide-y divide-border overflow-hidden`}>
-          <Item icon={Shield} title="Kata Sandi" sub="Ganti lewat kode OTP" href="/akun/lupa-password" />
+          <Item icon={Shield} title="Kata Sandi" sub="Ganti lewat kode OTP" onClick={() => setModal('password')} />
           <Item icon={Fingerprint} title="Verifikasi Dua Langkah" sub="Lapisan keamanan ekstra" right={<SoonTag />} onClick={soon} />
           <Item icon={MonitorSmartphone} title="Perangkat Masuk" sub="Lihat perangkat yang aktif" right={<SoonTag />} onClick={soon} />
         </div>
@@ -473,6 +529,7 @@ function Content() {
 
       {modal === 'avatar' && <AvatarModal current={me.avatar} onClose={() => setModal(null)} onSaved={me.refresh} />}
       {modal === 'name' && <NameModal current={me.name} onClose={() => setModal(null)} onSaved={me.refresh} />}
+      {modal === 'password' && <PasswordModal email={me.email} onClose={() => setModal(null)} />}
       {modal === 'email' && <EmailModal current={me.email} onClose={() => setModal(null)} onSaved={me.refresh} />}
 
       <ConfirmModal
