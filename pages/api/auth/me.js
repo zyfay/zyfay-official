@@ -17,6 +17,7 @@ export default async function handler(req, res) {
 
   return res.json({
     success: true,
+    id: row.id,
     name: row.name,
     email: row.email,
     avatar: row.avatar || DEFAULT_AVATAR,
