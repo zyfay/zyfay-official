@@ -1,4 +1,5 @@
 // pages/api/orders/create.js
+import { isEmailBanned, BANNED_MSG } from '../../../lib/ban';
 import { supabaseAdmin } from '../../../lib/supabase';
 import { pakasir } from '../../../lib/pakasir';
 import { getCustomer, getUnlockedCustomer } from '../../../lib/customerAuth';
@@ -27,6 +28,8 @@ export default async function handler(req, res) {
   const gameUserId = form_data?.user_id?.toString().trim() || '';
 
   try {
+    if (await isEmailBanned(user_email)) return res.status(403).json({ success: false, message: BANNED_MSG });
+
     // Bayar pakai saldo: wajib sudah login DAN sudah memasukkan PIN di sesi ini
     let payer = null;
     if (isSaldo) {
