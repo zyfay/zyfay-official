@@ -46,7 +46,7 @@ async function claimLocalOrders() {
   }
 }
 
-export default function AkunLayout({ title, children }) {
+export default function AkunLayout({ title, children, bare = false }) {
   const router = useRouter();
   const [me, setMe] = useState(null);
   const claimedOnce = useRef(false);
@@ -83,6 +83,9 @@ export default function AkunLayout({ title, children }) {
       <Head><title>{title ? `${title} | Zyfay Official` : 'Akun | Zyfay Official'}</title></Head>
       <Navbar />
       <div className="max-w-lg mx-auto px-4 pt-5 pb-16">
+        {/* bare: halaman punya kepala sendiri, jadi profil ringkas & tab disembunyikan */}
+        {!bare && (
+          <>
         <div className="flex items-center gap-2.5 mb-4">
           <Avatar value={me.avatar} size={32} />
           <div className="min-w-0 leading-tight">
@@ -106,6 +109,8 @@ export default function AkunLayout({ title, children }) {
             );
           })}
         </nav>
+          </>
+        )}
 
         {children}
       </div>
